@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Lebene – Store & Admin
 
-## Getting Started
+Next.js 16 (App Router) e-commerce site for Lebene hair extensions, with a built-in admin panel at `/admin`.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill in at least `MONGODB_URI` and `JWT_SECRET`.
+3. `npm run dev` and open http://localhost:3000
+4. Open http://localhost:3000/admin – the first time, it asks you to create the **first admin account**.
+5. (Optional) On the dashboard, click **Import Demo Content** to load sample categories, products, blogs and a `WELCOME10` coupon.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The database must be reachable during `next build`, because product, category and blog pages are pre-rendered.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Who can access the admin panel?
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Account | How it is created | Admin access |
+| --- | --- | --- |
+| First admin | `/admin/login` – only while **no admin exists** | Full |
+| Admin / Manager | By an Admin in **Customers → Admin & Staff** | Admin: full · Manager: limited |
+| Customer | Registers on the website | **None** – admin login is refused |
 
-## Learn More
+- Once an admin exists, the "create admin" screen is permanently closed.
+- **Managers** can handle orders, products, content and customers, but **cannot** change payment keys, SEO scripts, shipping/tax, staff accounts or import demo data.
+- Blocking an account or removing its role takes effect immediately; the role is re-checked on every admin request.
+- Login is rate-limited (8 failed attempts per 15 minutes per email + IP).
+- For a fresh deployment you can set `ADMIN_SETUP_KEY`; the first admin can then only be created by someone who knows the key.
 
-To learn more about Next.js, take a look at the following resources:
+## Payments (Razorpay)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Add keys in **Admin → Settings → Payments** (or `RAZORPAY_*` env vars). In the Razorpay dashboard, add the webhook
+`https://YOUR-DOMAIN/api/payment/webhook` with the same webhook secret (events: `payment.captured`, `payment.failed`, `refund.processed`).
+Cash on Delivery can be switched on/off with an optional charge and maximum order value.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where things are managed
 
-## Deploy on Vercel
+- **Homepage** – every section (banner, products, deal of the week with countdown, FAQ, reviews…)
+- **Products** – images, variants, stock, Trending / Featured / New flags, FAQs and SEO per product
+- **Categories** – banners, menu/homepage visibility and SEO per category
+- **Pages** – SEO for every page; About Us content; policy pages and new pages
+- **Blog Posts**, **Coupons**, **Reviews** (approval), **Orders** (status, tracking, refunds, invoices)
+- **SEO & Analytics** – site URL, titles, social image, Google/Bing verification, GA4/GTM/Pixel, robots, sitemap, 301 redirects
+- **Settings** – store details, socials, footer, payments, shipping & tax, shop page banners
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment notes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Set `JWT_SECRET` (the app refuses to start admin sessions in production without it).
+- On serverless hosts (e.g. Vercel) set the `CLOUDINARY_*` variables, because uploaded files can't be stored on disk there.
+- Set the Website URL in **Admin → SEO** so canonical URLs and the sitemap use your domain.

@@ -1,0 +1,117 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { KeyRound, Loader2, Lock, Mail, ShieldCheck, User } from "lucide-react";
+
+export default function LoginView() {
+  const [setup, setSetup] = useState(null);
+  const [form, setForm] = useState({ name: "", email: "", password: "", setupKey: "" });
+  const [state, setState] = useState({});
+
+  useEffect(() => {
+    fetch("/api/auth/setup")
+      .then((r) => r.json())
+      .then(setSetup)
+      .catch(() => setSetup({ needsSetup: false }));
+  }, []);
+
+  async function submit(e) {
+    e.preventDefault();
+    setState({ loading: true });
+    const res = await fetch(setup?.needsSetup ? "/api/auth/setup" : "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...form, admin: true }),
+    });
+    const data = await res.json();
+    if (!res.ok) return setState({ error: data.error || "Something went wrong" });
+    const next = new URLSearchParams(window.location.search).get("next");
+    window.location.href = next && next.startsWith("/admin") ? next : "/admin";
+  }
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const field = "w-full rounded-xl border border-slate-200 bg-white py-3 pr-4 pl-11 text-sm outline-none focus:border-navy focus:ring-4 focus:ring-navy/10";
+
+  return (
+    <div className="grid min-h-screen font-sans lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden bg-navy-deep lg:block">
+        <Image src="/Lifespan.png" alt="" fill priority sizes="50vw" className="object-cover object-right opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-navy-deep via-navy-deep/40 to-transparent" />
+        <div className="absolute bottom-0 p-14 text-white">
+          <p className="text-xs font-bold tracking-[0.3em] text-pink uppercase">Lebene Admin Studio</p>
+          <h1 className="mt-4 font-serif text-5xl leading-tight font-bold">
+            Manage your store,
+            <br /> beautifully.
+          </h1>
+          <p className="mt-4 max-w-md text-white/70">Products, orders, payments, blogs, homepage and SEO — all from one place.</p>
+        </div>
+      </div>
+      <div className="flex items-center justify-center bg-[#f5f7fb] p-6">
+        <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl sm:p-10">
+          <Image src="/logo.png" alt="Lebene" width={375} height={262} className="mx-auto h-20 w-auto" priority />
+          <h2 className="mt-6 text-center font-serif text-2xl font-bold text-navy-deep">
+            {setup?.needsSetup ? "Create your admin account" : "Welcome back"}
+          </h2>
+          <p className="mt-1 text-center text-sm text-slate-500">
+            {setup?.needsSetup ? "First-time setup — this account will have full access." : "Sign in to the admin panel"}
+          </p>
+          {setup && setup.db === false && (
+            <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-600">
+              Database not connected. Set <b>MONGODB_URI</b> in <code>.env.local</code> and restart the server.
+            </p>
+          )}
+          {setup === null ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-pink" />
+            </div>
+          ) : (
+            <form onSubmit={submit} className="mt-8 space-y-4">
+              {setup.needsSetup && (
+                <div className="relative">
+                  <User className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input className={field} required placeholder="Your name" value={form.name} onChange={set("name")} />
+                </div>
+              )}
+              <div className="relative">
+                <Mail className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input className={field} type="email" required placeholder="Email address" value={form.email} onChange={set("email")} autoComplete="email" />
+              </div>
+              <div className="relative">
+                <Lock className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  className={field}
+                  type="password"
+                  required
+                  minLength={setup.needsSetup ? 8 : 1}
+                  placeholder={setup.needsSetup ? "Password (min 8 characters)" : "Password"}
+                  value={form.password}
+                  onChange={set("password")}
+                  autoComplete={setup.needsSetup ? "new-password" : "current-password"}
+                />
+              </div>
+              {setup.needsKey && (
+                <div className="relative">
+                  <KeyRound className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input className={field} required placeholder="Setup key (ADMIN_SETUP_KEY)" value={form.setupKey} onChange={set("setupKey")} autoComplete="off" />
+                </div>
+              )}
+              {state.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{state.error}</p>}
+              <button
+                disabled={state.loading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-navy to-blue py-3.5 font-semibold text-white shadow-lg shadow-navy/25 transition hover:from-pink hover:to-pink-dark disabled:opacity-60"
+              >
+                {state.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                {setup.needsSetup ? "Create Admin & Continue" : "Sign In"}
+              </button>
+            </form>
+          )}
+          <Link href="/" className="mt-6 block text-center text-sm text-slate-500 hover:text-pink">
+            ← Back to store
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
