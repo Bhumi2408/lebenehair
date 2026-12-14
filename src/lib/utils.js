@@ -121,3 +121,73 @@ export const ORDER_STATUSES = [
 ];
 
 export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
+
+/* ---------------- Cancellation & returns ---------------- */
+
+/** Customers can cancel an order themselves until it is shipped. */
+export const CANCELLABLE_STATUSES = ["pending", "confirmed", "processing"];
+
+/** Days after delivery during which a return / refund can be requested. */
+export const RETURN_WINDOW_DAYS = 7;
+
+export const RETURN_KINDS = {
+  return: "Return",
+  refund: "Refund",
+};
+
+export const CANCEL_REASONS = [
+  "Ordered by mistake",
+  "Want to change size / colour",
+  "Found a better price elsewhere",
+  "Delivery is taking too long",
+  "Other",
+];
+
+export const RETURN_REASONS = [
+  "Damaged / defective product",
+  "Wrong item received",
+  "Item missing from the package",
+  "Product not as described",
+  "Quality not as expected",
+  "Other",
+];
+
+/** When the order was delivered (falls back to the timeline for older orders). */
+export function deliveredDate(order) {
+  if (!order) return null;
+  if (order.deliveredAt) return new Date(order.deliveredAt);
+  const h = [...(order.history || [])].reverse().find((x) => x.status === "delivered");
+  if (h?.at) return new Date(h.at);
+  return order.status === "delivered" && order.updatedAt ? new Date(order.updatedAt) : null;
+}
+
+/** Last moment a return / refund may be requested, or null if not delivered yet. */
+export function returnDeadline(order) {
+  const d = deliveredDate(order);
+  return d ? new Date(d.getTime() + RETURN_WINDOW_DAYS * 86400000) : null;
+}
+
+export function canCancelOrder(order) {
+  return Boolean(order) && CANCELLABLE_STATUSES.includes(order.status);
+}
+
+/** Only one request per order: once it is submitted (and later approved or rejected) no new one is allowed. */
+export function canRequestReturn(order, now = Date.now()) {
+  if (!order || order.status !== "delivered") return false;
+  if (order.returnRequest?.status) return false;
+  const end = returnDeadline(order);
+  return Boolean(end) && now <= end.getTime();
+}
+
+/* ---------------- Login messages ---------------- */
+
+/** Messages for ?authError=… after "Continue with Google". */
+export const AUTH_ERRORS = {
+  google_unavailable: "Google login is not available right now.",
+  google_cancelled: "Google sign-in was cancelled.",
+  google_state: "Your Google sign-in session expired. Please try again.",
+  google_failed: "Google sign-in failed. Please try again.",
+  google_unverified: "Your Google email address is not verified.",
+  blocked: "Your account has been blocked. Please contact support.",
+  staff_password: "This is a staff account. Please log in with your email and password.",
+};

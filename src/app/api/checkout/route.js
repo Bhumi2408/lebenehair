@@ -37,7 +37,12 @@ export async function POST(request) {
     if (problems.length) return bad(problems.join(" "));
     if (!priced.length) return bad("Your cart is empty");
 
-    const c = await applyCoupon(couponCode, subtotal);
+    // Always checked against this customer here, so "first order only" / "once per customer" are enforced.
+    const c = await applyCoupon(couponCode, subtotal, {
+      userId: session?.sub,
+      email: [customer.email, session?.email].filter(Boolean),
+      phone: customer.phone,
+    });
     if (couponCode && c.error) return bad(c.error);
     const discount = c.discount || 0;
 

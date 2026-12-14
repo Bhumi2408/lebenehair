@@ -9,6 +9,19 @@ const nextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // Store content (products, blogs, pages, settings…) is cached but must update as soon
+  // as it is changed in the admin panel – no rebuild needed:
+  // - every admin save calls revalidateTag(tag, { expire: 0 }) → next request is fresh;
+  // - stale: browsers re-check after 30s during client-side navigation (default is 5 min);
+  // - revalidate: safety net – even changes made outside the admin panel (e.g. directly
+  //   in MongoDB, or on another server instance) show up within a minute.
+  cacheLife: {
+    site: {
+      stale: 30,
+      revalidate: 60,
+      expire: 60 * 60 * 24 * 365,
+    },
+  },
   serverExternalPackages: ["mongoose", "bcryptjs", "nodemailer"],
   images: {
     remotePatterns: [

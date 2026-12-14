@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
+import OrderActions from "@/components/site/OrderActions";
 import OrderDetails from "@/components/site/OrderDetails";
 
 export default function SuccessView() {
@@ -38,7 +39,12 @@ export default function SuccessView() {
         </p>
       </div>
       <div className="mt-10">
-        {order ? <OrderDetails order={order} /> : error ? <p className="text-center text-red-500">{error}</p> : <div className="h-60 animate-pulse rounded-2xl bg-cream" />}
+        {order ? (
+          <div className="space-y-6">
+            <OrderDetails order={order} />
+            <OrderActions order={order} auth={{ token }} onUpdate={(u) => u && setOrder(u)} />
+          </div>
+        ) : error ? <p className="text-center text-red-500">{error}</p> : <div className="h-60 animate-pulse rounded-2xl bg-cream" />}
       </div>
       <div className="mt-10 flex flex-wrap justify-center gap-3">
         <Link href="/shop" className="btn-primary">

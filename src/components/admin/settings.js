@@ -17,6 +17,20 @@ export function setIn(obj, path, value) {
   return base;
 }
 
+/** Copy of an array (or array-like object) with index i set to v. */
+export function withAt(list, i, v) {
+  const out = toArray(list);
+  while (out.length < i) out.push("");
+  out[i] = v;
+  return out;
+}
+
+export function toArray(v) {
+  if (Array.isArray(v)) return [...v];
+  if (v && typeof v === "object") return Object.keys(v).reduce((a, k) => ((a[Number(k)] = v[k]), a), []);
+  return [];
+}
+
 export function getIn(obj, path) {
   return String(path)
     .split(".")
@@ -72,7 +86,15 @@ export function bind(s) {
     input: (path) => ({ value: getIn(s.value, path) ?? "", onChange: (e) => s.set(path, e.target.value) }),
     number: (path) => ({ type: "number", value: getIn(s.value, path) ?? "", onChange: (e) => s.set(path, e.target.value === "" ? "" : Number(e.target.value)) }),
     toggle: (path) => ({ checked: !!getIn(s.value, path), onChange: (v) => s.set(path, v) }),
-    image: (path) => ({ value: getIn(s.value, path) || "", onChange: (v) => s.set(path, v) }),
+    // Alt text is stored next to the image as "<path>Alt" (e.g. why.image → why.imageAlt).
+    image: (path, { alt = true } = {}) => ({
+      value: getIn(s.value, path) || "",
+      onChange: (v, libAlt) => {
+        s.set(path, v);
+        if (alt && libAlt && !getIn(s.value, `${path}Alt`)) s.set(`${path}Alt`, libAlt);
+      },
+      ...(alt ? { alt: getIn(s.value, `${path}Alt`) || "", onAltChange: (v) => s.set(`${path}Alt`, v) } : {}),
+    }),
   };
 }
 
@@ -136,6 +158,7 @@ export function StringList({ value = [], onChange, placeholder = "", addLabel = 
 /**
  * Editable list of objects.
  * fields: [{ key, label, type: "text"|"textarea"|"image"|"number"|"select"|"toggle"|"datetime", options, span, placeholder, hint }]
+ * Image fields also get an alt text box saved as "<key>Alt" (set alt: false to turn it off).
  */
 export function ObjectList({ value = [], onChange, fields, newItem = {}, addLabel = "Add item", title = (_, i) => `Item ${i + 1}`, cols = 2 }) {
   const list = Array.isArray(value) ? value : [];
@@ -155,7 +178,20 @@ export function ObjectList({ value = [], onChange, fields, newItem = {}, addLabe
               if (f.type === "image")
                 return (
                   <div key={f.key} className={span}>
-                    <ImageField label={f.label} value={v || ""} onChange={(x) => upd(i, f.key, x)} aspect={f.aspect || "aspect-video"} hint={f.hint} />
+                    <ImageField
+                      label={f.label}
+                      value={v || ""}
+                      onChange={(x, libAlt) =>
+                        onChange(
+                          list.map((it, j) =>
+                            j === i ? { ...it, [f.key]: x, ...(f.alt !== false && libAlt && !it?.[`${f.key}Alt`] ? { [`${f.key}Alt`]: libAlt } : {}) } : it
+                          )
+                        )
+                      }
+                      aspect={f.aspect || "aspect-video"}
+                      hint={f.hint}
+                      {...(f.alt === false ? {} : { alt: item?.[`${f.key}Alt`] || "", onAltChange: (x) => upd(i, `${f.key}Alt`, x) })}
+                    />
                   </div>
                 );
               if (f.type === "toggle")

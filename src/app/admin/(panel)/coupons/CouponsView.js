@@ -7,8 +7,13 @@ import { Badge, Button, Card, ConfirmDelete, Empty, Field, Input, Modal, PageHea
 import { useToast } from "@/components/admin/Toast";
 import { formatDate, formatPrice } from "@/lib/utils";
 
-const EMPTY = { code: "", description: "", type: "percent", value: 10, minOrder: 0, maxDiscount: "", startsAt: "", expiresAt: "", usageLimit: "", isActive: true };
-const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
+const EMPTY = { code: "", description: "", type: "percent", value: 10, minOrder: 0, maxDiscount: "", startsAt: "", expiresAt: "", usageLimit: "", isActive: true, firstOrderOnly: false, oncePerCustomer: false };
+// Local calendar date (not UTC): in India, midnight local time is the previous day in UTC.
+const day = (d) => {
+  if (!d) return "";
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+};
 
 function couponState(c) {
   const now = new Date();
@@ -73,6 +78,12 @@ export default function CouponsView() {
                   <td className="px-6 py-3">
                     <span className="rounded-lg border border-dashed border-pink bg-pink-soft px-2.5 py-1 font-mono text-sm font-bold text-pink">{c.code}</span>
                     {c.description && <p className="mt-1 text-xs text-slate-400">{c.description}</p>}
+                    {(c.firstOrderOnly || c.oncePerCustomer) && (
+                      <p className="mt-1 flex flex-wrap gap-1">
+                        {c.firstOrderOnly && <Badge color="purple">First order only</Badge>}
+                        {c.oncePerCustomer && <Badge color="blue">Once per customer</Badge>}
+                      </p>
+                    )}
                   </td>
                   <td className="px-6 py-3 font-semibold">
                     {c.type === "percent" ? `${c.value}%` : formatPrice(c.value)}
@@ -164,6 +175,20 @@ export default function CouponsView() {
             </Field>
             <div className="flex items-end">
               <Toggle checked={edit.isActive} onChange={set("isActive")} label="Active" />
+            </div>
+            <div className="space-y-4 rounded-2xl bg-slate-50 p-4 sm:col-span-2">
+              <Toggle
+                checked={Boolean(edit.firstOrderOnly)}
+                onChange={set("firstOrderOnly")}
+                label="First order only"
+                description="Only customers who have never placed an order before (checked by account, email and phone). Cancelled orders don't count."
+              />
+              <Toggle
+                checked={Boolean(edit.oncePerCustomer)}
+                onChange={set("oncePerCustomer")}
+                label="Once per customer"
+                description="Each customer can use this code only one time."
+              />
             </div>
           </div>
         )}

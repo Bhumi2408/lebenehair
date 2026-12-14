@@ -8,7 +8,7 @@ import NewsletterForm from "./NewsletterForm";
 
 export default async function Footer() {
   "use cache";
-  cacheLife("days");
+  cacheLife("site");
   cacheTag("settings", "categories");
   const [g, categories] = await Promise.all([getSettings("general"), getCategories()]);
   const year = new Date().getFullYear();
@@ -31,7 +31,7 @@ export default async function Footer() {
 
   return (
     <footer className="relative overflow-hidden text-[#c0c0c0]">
-      <Image src={g.footerBg || "/mullet-footer-bg-01.jpg"} alt="" fill sizes="100vw" className="object-cover" />
+      <Image src={g.footerBg || "/mullet-footer-bg-01.jpg"} alt={g.footerBgAlt || ""} fill sizes="100vw" className="object-cover" />
       <div className="absolute inset-0 bg-[#191919f0]" />
 
       <div className="relative">
@@ -49,7 +49,7 @@ export default async function Footer() {
         <div className="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
           <div>
             <Link href="/" className="inline-block rounded-2xl bg-white p-3">
-              <Image src={g.logo || "/logo.png"} alt={g.siteName} width={375} height={262} className="h-16 w-auto" />
+              <Image src={g.logo || "/logo.png"} alt={g.logoAlt || g.siteName} width={375} height={262} className="h-16 w-auto" />
             </Link>
             <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-[#b4b4b4]">{g.footerAbout}</p>
             <SocialLinks

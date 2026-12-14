@@ -28,7 +28,7 @@ export default function HeroSlider({ slides = [] }) {
         >
           <Image
             src={s.image}
-            alt={s.heading || "LeBene hair"}
+            alt={s.imageAlt || s.heading || "LeBene hair"}
             fill
             priority={idx === 0}
             sizes="100vw"

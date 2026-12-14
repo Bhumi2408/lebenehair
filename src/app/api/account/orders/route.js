@@ -1,6 +1,7 @@
-import { dbConnect, toPlain } from "@/lib/db";
+import { dbConnect } from "@/lib/db";
 import { Order } from "@/lib/models";
 import { requireUser } from "@/lib/auth";
+import { publicOrder } from "@/lib/orders";
 
 export async function GET() {
   const auth = await requireUser();
@@ -10,7 +11,6 @@ export async function GET() {
     $or: [{ user: auth.session.sub }, { "customer.email": auth.session.email }],
   })
     .sort({ createdAt: -1 })
-    .select("-razorpay -adminNotes -accessToken -history")
     .lean();
-  return Response.json({ orders: toPlain(orders) });
+  return Response.json({ orders: orders.map(publicOrder) });
 }

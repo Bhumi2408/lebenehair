@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, Mail, MapPin, Phone, Save } from "lucide-react";
 import { api, useApi } from "@/components/admin/api";
-import { Badge, Button, Card, ConfirmDelete, Empty, Field, Input, PageHeader, Select, Spinner, StatusBadge, Table, Toggle } from "@/components/admin/ui";
+import { Badge, Button, Card, ConfirmDelete, Empty, Field, Input, PageHeader, Select, Spinner, StatusBadge, Table, Toggle, PasswordField } from "@/components/admin/ui";
 import { useToast } from "@/components/admin/Toast";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { ROLE_COLORS } from "../CustomersView";
@@ -143,7 +143,7 @@ export default function CustomerView({ id }) {
                 <Field label="Set new password" hint="Leave empty to keep the current password">
                   <div className="relative">
                     <KeyRound className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input type="password" autoComplete="new-password" className="pl-9" value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <PasswordField autoComplete="new-password" className="pl-9" value={password} onChange={(e) => setPassword(e.target.value)} />
                   </div>
                 </Field>
                 <Button loading={saving} onClick={save} className="w-full">

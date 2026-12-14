@@ -17,7 +17,7 @@ export async function generateMetadata() {
 const VALUE_ICONS = ["long-hair", "smile", "palette", "award"];
 
 /** Splits the heading on [img1]/[img2] tokens and places small images inline. */
-function InlineHeading({ text = "", images = [] }) {
+function InlineHeading({ text = "", images = [], alts = [] }) {
   const parts = text.split(/(\[img\d\])/g);
   return (
     <h2 className="font-serif text-[26px] leading-[1.9] text-ink sm:text-[34px] lg:text-[40px] lg:leading-[2.15]">
@@ -28,7 +28,7 @@ function InlineHeading({ text = "", images = [] }) {
         if (!src) return null;
         return (
           <span key={i} className="relative mx-2 inline-block h-14 w-14 overflow-hidden bg-white align-middle sm:h-20 sm:w-20 lg:h-24 lg:w-24">
-            <Image src={src} alt="" fill sizes="96px" className="object-cover" />
+            <Image src={src} alt={alts?.[Number(m[1]) - 1] || ""} fill sizes="96px" className="object-cover" />
           </span>
         );
       })}
@@ -65,14 +65,14 @@ export default async function AboutPage() {
 
   return (
     <>
-      <PageBanner variant="center" title={a.bannerTitle || "About Us"} image={a.bannerImage} crumbs={[{ label: "About Us" }]} />
+      <PageBanner variant="center" title={a.bannerTitle || "About Us"} image={a.bannerImage} alt={a.bannerImageAlt} crumbs={[{ label: "About Us" }]} />
 
       {/* INTRO */}
       <section className="bg-white py-14 lg:py-16">
         <div className="container-wide">
           <p className="lb-eyebrow">{a.eyebrow}</p>
           <div className="mt-4 max-w-[1180px]">
-            <InlineHeading text={a.heading} images={a.inlineImages} />
+            <InlineHeading text={a.heading} images={a.inlineImages} alts={a.inlineImagesAlt} />
           </div>
           {a.stats?.length > 0 && (
             <div className="mt-8 grid max-w-[1000px] grid-cols-2 gap-8 sm:grid-cols-4">
@@ -116,7 +116,7 @@ export default async function AboutPage() {
         <Bubbles />
         <div className="relative grid items-center lg:grid-cols-2">
           <div className="relative mx-auto aspect-square w-full max-w-[720px] self-end">
-            <Image src={a.storyImage || "/Artboard-1-17.jpg"} alt="LeBene hair buns" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover mix-blend-multiply" />
+            <Image src={a.storyImage || "/Artboard-1-17.jpg"} alt={a.storyImageAlt || "LeBene hair buns"} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover mix-blend-multiply" />
           </div>
           <div className="px-6 py-14 sm:px-10 lg:py-16 lg:pr-16">
             <h2 className="font-serif text-[32px] leading-[1.15] italic sm:text-[44px]">{a.storyHeading}</h2>
@@ -152,7 +152,7 @@ export default async function AboutPage() {
             </ul>
           </div>
           <div className="relative aspect-[634/368] w-full overflow-hidden">
-            <Image src={a.leadershipImage || "/1.jpg"} alt="LeBene hair shades" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+            <Image src={a.leadershipImage || "/1.jpg"} alt={a.leadershipImageAlt || "LeBene hair shades"} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
           </div>
         </div>
       </section>
@@ -166,7 +166,7 @@ export default async function AboutPage() {
               <Title html={a.faqHeading} className="mt-4 lg:!text-[44px] [&_em]:!text-blue [&_em]:not-italic" />
               {a.faqImage && (
                 <div className="relative mt-5 aspect-[652/322] w-full overflow-hidden">
-                  <Image src={a.faqImage} alt="LeBene wig shades" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+                  <Image src={a.faqImage} alt={a.faqImageAlt || "LeBene wig shades"} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
                 </div>
               )}
             </div>

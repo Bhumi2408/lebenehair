@@ -11,7 +11,7 @@ import SeoPanel from "@/components/admin/SeoPanel";
 import { useToast } from "@/components/admin/Toast";
 import { readingTime, slugify, stripHtml, truncate } from "@/lib/utils";
 
-const EMPTY = { title: "", slug: "", excerpt: "", content: "", coverImage: "", category: "", tags: "", author: "LeBene Team", status: "published", publishedAt: "", seo: {} };
+const EMPTY = { title: "", slug: "", excerpt: "", content: "", coverImage: "", coverImageAlt: "", category: "", tags: "", author: "LeBene Team", status: "published", publishedAt: "", seo: {} };
 
 function toLocal(d) {
   if (!d) return "";
@@ -156,7 +156,13 @@ export default function BlogForm({ id }) {
             </div>
           </Card>
           <Card title="Cover image">
-            <ImageField label="" value={form.coverImage} onChange={set("coverImage")} hint="1200×750 recommended. Also used when shared on social media." />
+            <ImageField
+              label=""
+              value={form.coverImage}
+              onChange={(url, libAlt) => setForm((f) => ({ ...f, coverImage: url, ...(libAlt && !f.coverImageAlt ? { coverImageAlt: libAlt } : {}) }))}
+              alt={form.coverImageAlt || ""}
+              onAltChange={set("coverImageAlt")}
+              hint="1200×750 recommended. Also used when shared on social media." />
           </Card>
           <Card title="Organisation">
             <div className="space-y-4">

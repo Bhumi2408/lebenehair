@@ -51,7 +51,7 @@ async function BlogContent({ params }) {
 
   return (
     <>
-      <PageBanner title={post.title} image={post.coverImage} crumbs={[{ label: "Blog", href: "/blog" }, { label: truncate(post.title, 40) }]} />
+      <PageBanner title={post.title} image={post.coverImage} alt={post.coverImageAlt} crumbs={[{ label: "Blog", href: "/blog" }, { label: truncate(post.title, 40) }]} />
       <div className="container-x grid gap-14 py-14 lg:grid-cols-[1fr_320px]">
         <article>
           <div className="flex flex-wrap items-center gap-5 text-sm text-muted">
@@ -72,7 +72,7 @@ async function BlogContent({ params }) {
           </div>
           {post.coverImage && (
             <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-3xl bg-cream">
-              <Image src={post.coverImage} alt={post.title} fill priority sizes="(max-width:1024px) 100vw, 800px" className="object-cover" />
+              <Image src={post.coverImage} alt={post.coverImageAlt || post.title} fill priority sizes="(max-width:1024px) 100vw, 800px" className="object-cover" />
             </div>
           )}
           <div className="prose-content mt-10" dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }} />

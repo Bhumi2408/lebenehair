@@ -8,9 +8,11 @@ import { getSiteUrl, jsonLd, absUrl } from "@/lib/seo";
  * Page title banner with breadcrumbs + BreadcrumbList JSON-LD.
  * crumbs: [{ label, href }] (last item = current page, href optional)
  */
-export default async function PageBanner({ title, subtitle, crumbs = [], image, variant }) {
+export default async function PageBanner({ title, subtitle, crumbs = [], image, alt, variant }) {
   const [general, siteUrl] = await Promise.all([getSettings("general"), getSiteUrl()]);
   const all = [{ label: "Home", href: "/" }, ...crumbs];
+  // Alt text of the banner photo: the page's own, or the default banner's (Settings → Default page banner).
+  const bannerAlt = (image ? alt : general.pageBannerAlt) || "";
   const ld = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -29,7 +31,7 @@ export default async function PageBanner({ title, subtitle, crumbs = [], image, 
       <section className="relative overflow-hidden bg-blue">
         <Image
           src={image || general.pageBanner || "/Lifespan.png"}
-          alt=""
+          alt={bannerAlt}
           fill
           priority
           sizes="100vw"
@@ -62,7 +64,7 @@ export default async function PageBanner({ title, subtitle, crumbs = [], image, 
     <section className="relative overflow-hidden bg-navy-deep">
       <Image
         src={image || general.pageBanner || "/Lifespan.png"}
-        alt=""
+        alt={bannerAlt}
         fill
         priority
         sizes="100vw"

@@ -31,15 +31,15 @@ export default function PagesList() {
 
   const items = data?.items || [];
   const groups = [
-    ["Store pages", items.filter((p) => p.type === "system"), "Fixed layouts – edit their SEO (and About Us content)."],
-    ["Content pages", items.filter((p) => p.type === "custom"), "Policies and any extra pages you create."],
+    ["Policy & content pages", items.filter((p) => p.type === "custom"), "Privacy, Terms, Shipping, Refund… – click a page to edit its full text. You can also add new pages."],
+    ["Store pages", items.filter((p) => p.type === "system"), "Fixed layouts – edit their SEO here. Homepage & About Us content have their own menu items."],
   ];
 
   return (
     <>
       <PageHeader
-        title="Pages"
-        subtitle="Meta title, description & social image for every page of the website."
+        title="Pages & Policies"
+        subtitle="Edit policy pages (text & images) and the SEO of every page of the website."
         actions={
           <Button onClick={() => setCreating({ title: "", slug: "" })}>
             <Plus className="h-4 w-4" /> New Page

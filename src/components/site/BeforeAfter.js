@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 
-export default function BeforeAfter({ before, after, alt = "Hair transformation" }) {
+export default function BeforeAfter({ before, after, alt = "Hair transformation", beforeAlt, afterAlt }) {
   const [pos, setPos] = useState(50);
   const ref = useRef(null);
   const dragging = useRef(false);
@@ -26,9 +26,9 @@ export default function BeforeAfter({ before, after, alt = "Hair transformation"
       onPointerMove={(e) => dragging.current && update(e.clientX)}
       onPointerUp={() => (dragging.current = false)}
     >
-      <Image src={after} alt={`${alt} – after`} fill sizes="(max-width:768px) 100vw, 33vw" className="object-cover" />
+      <Image src={after} alt={afterAlt || `${alt} – after`} fill sizes="(max-width:768px) 100vw, 33vw" className="object-cover" />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        <Image src={before} alt={`${alt} – before`} fill sizes="(max-width:768px) 100vw, 33vw" className="object-cover" />
+        <Image src={before} alt={beforeAlt || `${alt} – before`} fill sizes="(max-width:768px) 100vw, 33vw" className="object-cover" />
       </div>
       <span className="absolute bottom-[8%] left-4 bg-white/25 px-4 py-2 text-[13px] font-medium tracking-wider text-white backdrop-blur-[2px]">Before</span>
       <span className="absolute right-4 bottom-[8%] bg-white/25 px-4 py-2 text-[13px] font-medium tracking-wider text-white backdrop-blur-[2px]">After</span>

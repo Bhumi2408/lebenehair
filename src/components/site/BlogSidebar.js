@@ -18,7 +18,7 @@ export default async function BlogSidebar({ currentSlug }) {
               <li key={r._id}>
                 <Link href={`/blog/${r.slug}`} className="group flex gap-3">
                   <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-cream">
-                    {r.coverImage && <Image src={r.coverImage} alt="" fill sizes="80px" className="object-cover" />}
+                    {r.coverImage && <Image src={r.coverImage} alt={r.coverImageAlt || ""} fill sizes="80px" className="object-cover" />}
                   </span>
                   <span>
                     <span className="line-clamp-2 text-sm font-semibold text-ink group-hover:text-pink">{r.title}</span>

@@ -38,7 +38,7 @@ function Global({ s }) {
       </Card>
       <Card title="Brand & social sharing">
         <div className="space-y-5">
-          <ImageField label="Default share image (Open Graph)" {...b.image("ogImage")} hint="1200×630 recommended. Used when a page has no image." />
+          <ImageField label="Default share image (Open Graph)" {...b.image("ogImage", { alt: false })} hint="1200×630 recommended. Used when a page has no image." />
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Organization name" hint="For Google's knowledge panel (schema)">
               <Input {...b.input("organizationName")} />
@@ -47,7 +47,7 @@ function Global({ s }) {
               <Input {...b.input("twitterHandle")} placeholder="@lebenehair" />
             </Field>
           </div>
-          <ImageField label="Organization logo (schema)" {...b.image("organizationLogo")} aspect="aspect-[3/2]" />
+          <ImageField label="Organization logo (schema)" {...b.image("organizationLogo", { alt: false })} aspect="aspect-[3/2]" />
         </div>
       </Card>
     </div>

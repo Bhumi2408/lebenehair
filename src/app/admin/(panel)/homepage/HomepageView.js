@@ -6,7 +6,7 @@ import { ExternalLink, Info } from "lucide-react";
 import { useApi } from "@/components/admin/api";
 import { Button, Card, Field, Input, PageHeader, Select, Spinner, Tabs, Textarea, Toggle } from "@/components/admin/ui";
 import { ImageField } from "@/components/admin/Media";
-import { EM_HINT, ObjectList, SaveBar, StringList, bind, useSettings } from "@/components/admin/settings";
+import { EM_HINT, ObjectList, SaveBar, StringList, bind, toArray, useSettings, withAt } from "@/components/admin/settings";
 import { ICON_NAMES } from "@/components/site/FeatureIcon";
 
 const SECTIONS = [
@@ -130,6 +130,7 @@ function TopTab({ s }) {
 function AboutTab({ s }) {
   const b = bind(s);
   const imgs = s.value.about?.images || [];
+  const alts = toArray(s.value.about?.imagesAlt);
   return (
     <Card title="About us section">
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -151,11 +152,14 @@ function AboutTab({ s }) {
               label={`Oval photo ${i + 1}`}
               aspect="aspect-[2/3]"
               value={imgs[i] || ""}
-              onChange={(v) => {
+              onChange={(v, libAlt) => {
                 const next = [...imgs];
                 next[i] = v;
                 s.set("about.images", next.filter((x, j) => x || j < 2));
+                if (libAlt && !alts[i]) s.set("about.imagesAlt", withAt(alts, i, libAlt));
               }}
+              alt={alts[i] || ""}
+              onAltChange={(v) => s.set("about.imagesAlt", withAt(alts, i, v))}
             />
           ))}
         </div>

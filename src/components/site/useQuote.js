@@ -2,11 +2,17 @@
 
 import { useEffect, useState } from "react";
 
-/** Server-side price check for the cart (prices, coupon, shipping, payment methods). */
-export function useQuote(cart, couponCode, paymentMethod = "razorpay") {
+/**
+ * Server-side price check for the cart (prices, coupon, shipping, payment methods).
+ * `contact` = { email, phone } from the checkout form, so first-order / once-per-customer
+ * coupons can be checked for guests too.
+ */
+export function useQuote(cart, couponCode, paymentMethod = "razorpay", contact = {}) {
   const [quote, setQuote] = useState(null);
   const [loading, setLoading] = useState(false);
-  const key = JSON.stringify(cart.map((i) => [i.productId, i.variantId, i.qty])) + couponCode + paymentMethod;
+  const email = contact.email || "";
+  const phone = contact.phone || "";
+  const key = JSON.stringify(cart.map((i) => [i.productId, i.variantId, i.qty])) + couponCode + paymentMethod + (couponCode ? email + phone : "");
 
   useEffect(() => {
     if (!cart.length) return;
@@ -20,6 +26,8 @@ export function useQuote(cart, couponCode, paymentMethod = "razorpay") {
         items: cart.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.qty })),
         couponCode,
         paymentMethod,
+        email: couponCode ? email : undefined,
+        phone: couponCode ? phone : undefined,
       }),
       signal: ctrl.signal,
     })

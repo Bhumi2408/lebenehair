@@ -46,7 +46,7 @@ async function BlogList({ searchParams }) {
                 {b.coverImage && (
                   <Image
                     src={b.coverImage}
-                    alt={b.title}
+                    alt={b.coverImageAlt || b.title}
                     fill
                     priority={i < 3}
                     sizes="(max-width:768px) 100vw, 33vw"

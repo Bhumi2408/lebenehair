@@ -93,7 +93,7 @@ export default function CartView() {
 
       <aside className="h-fit space-y-6 rounded-3xl bg-cream p-7 lg:sticky lg:top-28">
         <h2 className="font-serif text-2xl font-bold text-ink">Cart Totals</h2>
-        <CouponBox applied={quote?.couponApplied} error={quote?.couponError} onApply={setCoupon} onRemove={() => setCoupon("")} />
+        <CouponBox applied={quote?.couponApplied} error={quote?.couponError} note={quote?.couponNote} onApply={setCoupon} onRemove={() => setCoupon("")} />
         <Totals quote={quote} loading={loading} />
         <Link href="/checkout" className="btn-pink w-full">
           Proceed to Checkout

@@ -72,7 +72,7 @@ export default async function HomePage() {
       {/* WHY LEBENE (hero) + MARQUEE */}
       {(S.why || S.marquee) && (
         <section className="relative overflow-hidden bg-[#2b2522]">
-          <Image src={home.why.image || "/AdobeStock_604523627-scaled.jpeg"} alt="" fill priority sizes="100vw" className="object-cover" />
+          <Image src={home.why.image || "/AdobeStock_604523627-scaled.jpeg"} alt={home.why.imageAlt || ""} fill priority sizes="100vw" className="object-cover" />
           <div className="absolute inset-0 bg-black/60" />
           {S.why && (
             <div className="container-x relative pt-24 pb-16 text-center text-white lg:pt-40 lg:pb-20">
@@ -149,12 +149,12 @@ export default async function HomePage() {
               <div className="relative mx-auto aspect-[759/585] w-full max-w-[800px]">
                 {home.about.images?.[0] && (
                   <div className="absolute top-[6.3%] left-0 h-[93.7%] w-[50.6%] overflow-hidden rounded-[43%]">
-                    <Image src={home.about.images[0]} alt="LeBene hair styling" fill sizes="(max-width:1024px) 50vw, 25vw" className="object-cover" />
+                    <Image src={home.about.images[0]} alt={home.about.imagesAlt?.[0] || "LeBene hair styling"} fill sizes="(max-width:1024px) 50vw, 25vw" className="object-cover" />
                   </div>
                 )}
                 {home.about.images?.[1] && (
                   <div className="absolute top-0 right-0 h-[93.5%] w-[51.8%] overflow-hidden rounded-[43%]">
-                    <Image src={home.about.images[1]} alt="Natural looking LeBene hair" fill sizes="(max-width:1024px) 50vw, 25vw" className="object-cover" />
+                    <Image src={home.about.images[1]} alt={home.about.imagesAlt?.[1] || "Natural looking LeBene hair"} fill sizes="(max-width:1024px) 50vw, 25vw" className="object-cover" />
                   </div>
                 )}
               </div>
@@ -187,11 +187,11 @@ export default async function HomePage() {
       {S.experience && (
         <section className="relative overflow-hidden bg-blue py-16 text-white lg:py-24">
           {home.experience.background && (
-            <Image src={home.experience.background} alt="" fill sizes="100vw" className="object-cover opacity-15 mix-blend-luminosity" />
+            <Image src={home.experience.background} alt={home.experience.backgroundAlt || ""} fill sizes="100vw" className="object-cover opacity-15 mix-blend-luminosity" />
           )}
           <div className="container-x relative grid items-center gap-12 lg:grid-cols-2">
             <div className="relative mx-auto aspect-square w-full max-w-[560px]">
-              <Image src={home.experience.image} alt="LeBene men's wig" fill sizes="(max-width:1024px) 100vw, 45vw" className="object-contain" />
+              <Image src={home.experience.image} alt={home.experience.imageAlt || "LeBene men's wig"} fill sizes="(max-width:1024px) 100vw, 45vw" className="object-contain" />
             </div>
             <div>
               <p className="lb-eyebrow-light">{home.experience.eyebrow}</p>
@@ -236,7 +236,7 @@ export default async function HomePage() {
       {S.spotlight && spotlight && (
         <section className="relative overflow-hidden bg-blue py-16 text-white lg:py-20">
           {home.spotlight.background && (
-            <Image src={home.spotlight.background} alt="" fill sizes="100vw" className="object-cover opacity-10 mix-blend-luminosity" />
+            <Image src={home.spotlight.background} alt={home.spotlight.backgroundAlt || ""} fill sizes="100vw" className="object-cover opacity-10 mix-blend-luminosity" />
           )}
           <div className="container-wide relative grid items-center gap-12 lg:grid-cols-2">
             <SpotlightGallery
@@ -323,7 +323,7 @@ export default async function HomePage() {
             )}
             {S.banner && (
               <div className="relative min-h-[480px] overflow-hidden lg:min-h-[710px]">
-                <Image src={home.banner.image} alt="" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+                <Image src={home.banner.image} alt={home.banner.imageAlt || ""} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-7 text-white sm:p-8">
                   <h2 className="font-serif text-[28px] leading-[1.15] sm:text-[36px] lg:text-[44px]">{home.banner.heading}</h2>
@@ -345,7 +345,7 @@ export default async function HomePage() {
         <section className="bg-[#f9fafb] pb-16 lg:pb-20">
           <div className="container-wide grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
             <div className="relative aspect-[634/360] w-full overflow-hidden">
-              <Image src={home.leadership.image} alt="LeBene hair colours" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+              <Image src={home.leadership.image} alt={home.leadership.imageAlt || "LeBene hair colours"} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
             </div>
             <div>
               <p className="lb-eyebrow">{home.leadership.eyebrow}</p>
@@ -369,7 +369,7 @@ export default async function HomePage() {
       {S.beforeAfter && home.beforeAfter.pairs?.length > 0 && (
         <section className="relative overflow-hidden bg-pink py-16 lg:py-20">
           {home.beforeAfter.background && (
-            <Image src={home.beforeAfter.background} alt="" fill sizes="100vw" className="object-cover opacity-20 mix-blend-luminosity" />
+            <Image src={home.beforeAfter.background} alt={home.beforeAfter.backgroundAlt || ""} fill sizes="100vw" className="object-cover opacity-20 mix-blend-luminosity" />
           )}
           <div className="relative px-4 sm:px-7">
             <div className="text-center">
@@ -378,7 +378,7 @@ export default async function HomePage() {
             </div>
             <div className="mx-auto mt-10 grid max-w-[1400px] gap-5 md:grid-cols-3">
               {home.beforeAfter.pairs.map((p, i) => (
-                <BeforeAfter key={i} before={p.before} after={p.after} alt={`Transformation ${i + 1}`} />
+                <BeforeAfter key={i} before={p.before} after={p.after} alt={`Transformation ${i + 1}`} beforeAlt={p.beforeAlt} afterAlt={p.afterAlt} />
               ))}
             </div>
           </div>
@@ -394,7 +394,7 @@ export default async function HomePage() {
               <Title html={home.faq.heading} className="mt-3 lg:!text-[44px] [&_em]:!text-blue [&_em]:not-italic" />
               {home.faq.image && (
                 <div className="relative mt-5 aspect-[652/322] w-full overflow-hidden">
-                  <Image src={home.faq.image} alt="LeBene wig shades" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+                  <Image src={home.faq.image} alt={home.faq.imageAlt || "LeBene wig shades"} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
                 </div>
               )}
             </div>
@@ -421,7 +421,7 @@ export default async function HomePage() {
       {S.contact && (
         <section className="grid lg:grid-cols-2">
           <div className="relative min-h-[360px] bg-[#3a3a3a]">
-            <Image src={home.contact.image || "/after2.jpg"} alt="" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover object-top" />
+            <Image src={home.contact.image || "/after2.jpg"} alt={home.contact.imageAlt || ""} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover object-top" />
             <div className="absolute inset-0 bg-black/40" />
           </div>
           <div className="bg-pink px-6 py-14 text-center sm:px-14">
@@ -474,7 +474,7 @@ export default async function HomePage() {
                 <article key={b._id} className="lb-card group">
                   <Link href={`/blog/${b.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-cream">
                     {b.coverImage && (
-                      <Image src={b.coverImage} alt={b.title} fill sizes="(max-width:768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" />
+                      <Image src={b.coverImage} alt={b.coverImageAlt || b.title} fill sizes="(max-width:768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" />
                     )}
                   </Link>
                   <div className="p-6">

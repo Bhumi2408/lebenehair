@@ -73,8 +73,11 @@ export async function requireAdmin({ adminOnly = false } = {}) {
   const { dbConnect } = await import("./db");
   const { User } = await import("./models");
   await dbConnect();
-  const user = await User.findById(session.sub).select("role isBlocked name email").lean();
+  const user = await User.findById(session.sub).select("role isBlocked name email passwordChangedAt").lean();
   if (!user || user.isBlocked || !isAdminRole(user.role)) return unauthorized;
+  // A password reset signs out every admin session that was started before it.
+  if (user.passwordChangedAt && Math.floor(new Date(user.passwordChangedAt).getTime() / 1000) > Number(session.iat || 0))
+    return unauthorized;
   if (adminOnly && user.role !== "admin") {
     return { error: Response.json({ error: "Only the store admin can do this. Ask an admin for access." }, { status: 403 }) };
   }

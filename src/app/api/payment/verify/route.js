@@ -1,6 +1,6 @@
 import { dbConnect } from "@/lib/db";
 import { Order } from "@/lib/models";
-import { finalizeOrderStock } from "@/lib/orders";
+import { finalizeOrderStock, refundPaymentForCancelledOrder } from "@/lib/orders";
 import { getRazorpayConfig, verifyPaymentSignature } from "@/lib/razorpay";
 import { sendMail, orderEmailHtml, adminNotifyEmail } from "@/lib/mail";
 import { bad, handleError, invalidate, isId, json } from "@/lib/api";
@@ -30,6 +30,15 @@ export async function POST(request) {
       cfg.keySecret
     );
     if (!valid) return bad("Payment verification failed. If money was deducted, it will be refunded.");
+
+    if (order.status === "cancelled" && !["paid", "refunded"].includes(order.paymentStatus)) {
+      await refundPaymentForCancelledOrder(order, {
+        orderId: razorpay_order_id,
+        paymentId: razorpay_payment_id,
+        signature: razorpay_signature,
+      });
+      return bad("This order was cancelled before the payment completed, so the amount is being refunded to you.", 409);
+    }
 
     if (order.paymentStatus !== "paid") {
       order.paymentStatus = "paid";

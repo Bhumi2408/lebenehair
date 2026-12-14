@@ -35,6 +35,7 @@ async function CategoryContent({ params, searchParams }) {
         variant="center"
         title={cat.name}
         image={cat.banner}
+        alt={cat.bannerAlt}
         crumbs={[{ label: "Shop", href: "/shop" }, { label: cat.name }]}
       />
       <Suspense fallback={<ListingSkeleton />}>

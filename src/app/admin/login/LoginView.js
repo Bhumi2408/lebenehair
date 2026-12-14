@@ -4,31 +4,38 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck, User } from "lucide-react";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function LoginView() {
   const [setup, setSetup] = useState(null);
   const [form, setForm] = useState({ name: "", email: "", password: "", setupKey: "" });
   const [state, setState] = useState({});
+  const [forgot, setForgot] = useState(false);
+  const [next, setNext] = useState("/admin");
 
   useEffect(() => {
     fetch("/api/auth/setup")
       .then((r) => r.json())
       .then(setSetup)
       .catch(() => setSetup({ needsSetup: false }));
+    const sp = new URLSearchParams(window.location.search);
+    const n = sp.get("next");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (n && n.startsWith("/admin")) setNext(n);
   }, []);
 
   async function submit(e) {
     e.preventDefault();
     setState({ loading: true });
-    const res = await fetch(setup?.needsSetup ? "/api/auth/setup" : "/api/auth/login", {
+    const res = await fetch(forgot ? "/api/auth/forgot-password" : setup?.needsSetup ? "/api/auth/setup" : "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, admin: true }),
+      body: JSON.stringify(forgot ? { email: form.email } : { ...form, admin: true }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) return setState({ error: data.error || "Something went wrong" });
-    const next = new URLSearchParams(window.location.search).get("next");
-    window.location.href = next && next.startsWith("/admin") ? next : "/admin";
+    if (forgot) return setState({ info: data.message });
+    window.location.href = next;
   }
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -52,10 +59,14 @@ export default function LoginView() {
         <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl sm:p-10">
           <Image src="/logo.png" alt="Lebene" width={375} height={262} className="mx-auto h-20 w-auto" priority />
           <h2 className="mt-6 text-center font-serif text-2xl font-bold text-navy-deep">
-            {setup?.needsSetup ? "Create your admin account" : "Welcome back"}
+            {setup?.needsSetup ? "Create your admin account" : forgot ? "Forgot password?" : "Welcome back"}
           </h2>
           <p className="mt-1 text-center text-sm text-slate-500">
-            {setup?.needsSetup ? "First-time setup — this account will have full access." : "Sign in to the admin panel"}
+            {setup?.needsSetup
+              ? "First-time setup — this account will have full access."
+              : forgot
+                ? "We'll email you a link to set a new password."
+                : "Sign in to the admin panel"}
           </p>
           {setup && setup.db === false && (
             <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-600">
@@ -78,11 +89,11 @@ export default function LoginView() {
                 <Mail className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input className={field} type="email" required placeholder="Email address" value={form.email} onChange={set("email")} autoComplete="email" />
               </div>
+              {!forgot && (
               <div className="relative">
                 <Lock className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
+                <PasswordInput
                   className={field}
-                  type="password"
                   required
                   minLength={setup.needsSetup ? 8 : 1}
                   placeholder={setup.needsSetup ? "Password (min 8 characters)" : "Password"}
@@ -91,6 +102,19 @@ export default function LoginView() {
                   autoComplete={setup.needsSetup ? "new-password" : "current-password"}
                 />
               </div>
+              )}
+              {!setup.needsSetup && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgot(!forgot);
+                    setState({});
+                  }}
+                  className="block text-sm font-semibold text-navy hover:text-pink"
+                >
+                  {forgot ? "← Back to sign in" : "Forgot password?"}
+                </button>
+              )}
               {setup.needsKey && (
                 <div className="relative">
                   <KeyRound className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -98,12 +122,13 @@ export default function LoginView() {
                 </div>
               )}
               {state.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{state.error}</p>}
+              {state.info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">{state.info}</p>}
               <button
                 disabled={state.loading}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-navy to-blue py-3.5 font-semibold text-white shadow-lg shadow-navy/25 transition hover:from-pink hover:to-pink-dark disabled:opacity-60"
               >
                 {state.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                {setup.needsSetup ? "Create Admin & Continue" : "Sign In"}
+                {setup.needsSetup ? "Create Admin & Continue" : forgot ? "Send Reset Link" : "Sign In"}
               </button>
             </form>
           )}

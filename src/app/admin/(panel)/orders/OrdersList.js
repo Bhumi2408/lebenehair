@@ -21,9 +21,11 @@ export default function OrdersList() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
-  const filters = { q, status, payment, method, from, to };
+  const [returns, setReturns] = useState(sp.get("returns") || "");
+  const filters = { q, status, payment, method, from, to, returns };
   const qs = new URLSearchParams({ ...filters, page, limit: 20 }).toString();
   const { data, loading } = useApi(`/api/admin/orders?${qs}`);
+  const pendingReturns = useApi("/api/admin/orders?returns=pending&limit=1").data?.total || 0;
 
   const change = (setter) => (e) => {
     setter(e?.target ? e.target.value : e);
@@ -63,14 +65,29 @@ export default function OrdersList() {
         {["", ...ORDER_STATUSES].map((s) => (
           <button
             key={s || "all"}
-            onClick={() => change(setStatus)(s)}
+            onClick={() => {
+              setReturns("");
+              change(setStatus)(s);
+            }}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${
-              status === s ? "bg-navy text-white shadow-lg shadow-navy/20" : "border border-slate-200 bg-white text-slate-600 hover:border-navy"
+              !returns && status === s ? "bg-navy text-white shadow-lg shadow-navy/20" : "border border-slate-200 bg-white text-slate-600 hover:border-navy"
             }`}
           >
             {s || "All orders"}
           </button>
         ))}
+        <button
+          onClick={() => {
+            setStatus("");
+            change(setReturns)("pending");
+          }}
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+            returns ? "bg-navy text-white shadow-lg shadow-navy/20" : "border border-amber-300 bg-amber-50 text-amber-800 hover:border-navy"
+          }`}
+        >
+          Return / refund requests
+          {pendingReturns > 0 && <span className="rounded-full bg-pink px-2 py-0.5 text-xs text-white">{pendingReturns}</span>}
+        </button>
       </div>
 
       <Card padded={false}>
@@ -121,6 +138,11 @@ export default function OrdersList() {
                 </td>
                 <td className="px-6 py-3.5">
                   <StatusBadge status={o.status} />
+                  {o.returnRequest?.status === "pending" && (
+                    <span className="mt-1 block text-[11px] font-bold text-amber-600 uppercase">
+                      {o.returnRequest.kind === "refund" ? "Refund" : "Return"} requested
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-3.5 text-right font-bold">{formatPrice(o.total)}</td>
                 <td className="px-6 py-3.5 text-right">

@@ -30,6 +30,7 @@ export function MediaLibrary({ open, onClose, onSelect, multiple = false }) {
     setUploading(false);
   }
 
+  const altOf = Object.fromEntries((data?.items || []).map((m) => [m.url, m.alt || ""]));
   const toggle = (u) =>
     setSelected((s) => (multiple ? (s.includes(u) ? s.filter((x) => x !== u) : [...s, u]) : [u]));
 
@@ -47,7 +48,8 @@ export function MediaLibrary({ open, onClose, onSelect, multiple = false }) {
           <Button
             disabled={!selected.length}
             onClick={() => {
-              onSelect(multiple ? selected : selected[0]);
+              const alts = selected.map((u) => altOf[u] || "");
+              onSelect(multiple ? selected : selected[0], multiple ? alts : alts[0]);
               setSelected([]);
               onClose();
             }}
@@ -84,7 +86,7 @@ export function MediaLibrary({ open, onClose, onSelect, multiple = false }) {
           variant="outline"
           onClick={() => {
             if (!url.trim()) return;
-            onSelect(multiple ? [url.trim()] : url.trim());
+            onSelect(multiple ? [url.trim()] : url.trim(), multiple ? [""] : "");
             setUrl("");
             onClose();
           }}
@@ -120,15 +122,19 @@ export function MediaLibrary({ open, onClose, onSelect, multiple = false }) {
   );
 }
 
-/** Single image field */
-export function ImageField({ value, onChange, label = "Image", aspect = "aspect-video", hint }) {
+/**
+ * Single image field. Pass alt + onAltChange to show an "Alt text" box under the image
+ * onChange(url, libraryAlt) also receives the image's default alt text from the Media Library,
+ * so callers can pre-fill an empty alt box in the same update.
+ */
+export function ImageField({ value, onChange, label = "Image", aspect = "aspect-video", hint, alt, onAltChange }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
       {label && <span className="mb-1.5 block text-[13px] font-semibold text-slate-700">{label}</span>}
       {value ? (
         <div className={`group relative ${aspect} overflow-hidden rounded-2xl border border-slate-200 bg-slate-50`}>
-          <img src={value} alt="" className="h-full w-full object-cover" />
+          <img src={value} alt={alt || ""} className="h-full w-full object-cover" />
           <div className="absolute inset-0 flex items-center justify-center gap-2 bg-navy-deep/60 opacity-0 transition group-hover:opacity-100">
             <Button size="sm" variant="outline" onClick={() => setOpen(true)} type="button">
               Change
@@ -148,14 +154,27 @@ export function ImageField({ value, onChange, label = "Image", aspect = "aspect-
           <span className="mt-1 text-xs font-semibold">Select image</span>
         </button>
       )}
+      {onAltChange && value && (
+        <input
+          value={alt || ""}
+          onChange={(e) => onAltChange(e.target.value)}
+          placeholder="Alt text – describe the image (SEO)"
+          aria-label={`${label || "Image"} alt text`}
+          className="mt-2 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-navy"
+        />
+      )}
       {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
-      <MediaLibrary open={open} onClose={() => setOpen(false)} onSelect={onChange} />
+      <MediaLibrary
+        open={open}
+        onClose={() => setOpen(false)}
+        onSelect={onChange}
+      />
     </div>
   );
 }
 
 /** Multiple images with alt text & ordering: value = [{url, alt}] */
-export function ImagesField({ value = [], onChange, altPlaceholder = "Alt text (for SEO)" }) {
+export function ImagesField({ value = [], onChange, altPlaceholder = "Alt text – describe the image (SEO)" }) {
   const [open, setOpen] = useState(false);
   const move = (i, d) => {
     const arr = [...value];
@@ -210,7 +229,7 @@ export function ImagesField({ value = [], onChange, altPlaceholder = "Alt text (
         open={open}
         multiple
         onClose={() => setOpen(false)}
-        onSelect={(urls) => onChange([...value, ...urls.map((url) => ({ url, alt: "" }))])}
+        onSelect={(urls, alts = []) => onChange([...value, ...urls.map((url, i) => ({ url, alt: alts[i] || "" }))])}
       />
     </div>
   );

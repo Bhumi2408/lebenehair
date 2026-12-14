@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Download, Plus, Save, ShieldCheck } from "lucide-react";
 import { api, useApi } from "@/components/admin/api";
-import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Pager, SearchBox, Select, Spinner, Table, Tabs } from "@/components/admin/ui";
+import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Pager, SearchBox, Select, Spinner, Table, Tabs, PasswordField } from "@/components/admin/ui";
 import { useToast } from "@/components/admin/Toast";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { downloadCsv } from "../orders/csv";
@@ -166,7 +166,7 @@ export default function CustomersView() {
               <Input value={creating.phone} onChange={(e) => setCreating({ ...creating, phone: e.target.value })} />
             </Field>
             <Field label="Password" required hint={creating.role === "customer" ? "At least 6 characters" : "At least 8 characters – share it securely"}>
-              <Input type="password" autoComplete="new-password" value={creating.password} onChange={(e) => setCreating({ ...creating, password: e.target.value })} />
+              <PasswordField autoComplete="new-password" value={creating.password} onChange={(e) => setCreating({ ...creating, password: e.target.value })} />
             </Field>
             <Field label="Role" hint={!isAdmin ? "Only admins can create staff accounts." : undefined}>
               <Select value={creating.role} onChange={(e) => setCreating({ ...creating, role: e.target.value })}>

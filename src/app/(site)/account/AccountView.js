@@ -3,32 +3,70 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { LogOut, MapPin, Package, User } from "lucide-react";
+import GoogleIcon from "@/components/site/GoogleIcon";
+import PasswordInput from "@/components/PasswordInput";
+import OrderActions from "@/components/site/OrderActions";
 import OrderDetails from "@/components/site/OrderDetails";
-import { formatDate, formatPrice } from "@/lib/utils";
+import { AUTH_ERRORS, formatDate, formatPrice } from "@/lib/utils";
 
 function AuthForms({ onDone }) {
-  const [mode, setMode] = useState("login");
+  // AuthForms only renders in the browser (after /api/auth/me), so reading the URL here is safe.
+  const params = typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  const [mode, setMode] = useState(params.get("forgot") ? "forgot" : "login");
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
-  const [state, setState] = useState({});
+  const [state, setState] = useState(() => ({ error: AUTH_ERRORS[params.get("authError")] }));
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const next = params.get("next");
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "";
 
   async function submit(e) {
     e.preventDefault();
     setState({ loading: true });
-    const res = await fetch(`/api/auth/${mode}`, {
+    const forgot = mode === "forgot";
+    const res = await fetch(forgot ? "/api/auth/forgot-password" : `/api/auth/${mode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(forgot ? { email: form.email } : form),
     });
-    const data = await res.json();
-    if (!res.ok) return setState({ error: data.error });
-    const next = new URLSearchParams(window.location.search).get("next");
-    if (next && next.startsWith("/") && !next.startsWith("//")) window.location.href = next;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setState({ error: data.error || "Something went wrong" });
+    if (forgot) return setState({ info: data.message });
+    if (safeNext) window.location.href = safeNext;
     else onDone();
   }
 
+  if (mode === "forgot")
+    return (
+      <div className="mx-auto max-w-md rounded-3xl border border-line p-6 sm:p-10">
+        <h2 className="font-serif text-2xl font-bold text-ink">Forgot password?</h2>
+        <p className="mt-1 text-sm text-muted">Enter your account email and we&apos;ll send you a link to set a new password.</p>
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          <input className="input" type="email" required placeholder="Email address" value={form.email} onChange={set("email")} autoComplete="email" />
+          {state.error && <p className="text-sm text-red-500">{state.error}</p>}
+          {state.info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">{state.info}</p>}
+          <button disabled={state.loading} className="btn-primary w-full">
+            {state.loading ? "Sending…" : "Send Reset Link"}
+          </button>
+        </form>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("login");
+            setState({});
+          }}
+          className="mt-5 text-sm font-semibold text-navy hover:text-pink"
+        >
+          ← Back to login
+        </button>
+      </div>
+    );
+
   return (
     <div className="mx-auto max-w-md rounded-3xl border border-line p-6 sm:p-10">
+      <a href={`/api/auth/google?next=${encodeURIComponent(safeNext || "/account")}`} className="btn-outline w-full border-line! text-ink! hover:bg-cream!">
+        <GoogleIcon /> Continue with Google
+      </a>
+      <p className="my-6 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use email</p>
       <div className="mb-8 grid grid-cols-2 rounded-full bg-cream p-1">
         {["login", "register"].map((m) => (
           <button
@@ -51,9 +89,8 @@ function AuthForms({ onDone }) {
           </>
         )}
         <input className="input" type="email" required placeholder="Email address" value={form.email} onChange={set("email")} autoComplete="email" />
-        <input
+        <PasswordInput
           className="input"
-          type="password"
           required
           minLength={6}
           placeholder="Password"
@@ -61,6 +98,18 @@ function AuthForms({ onDone }) {
           onChange={set("password")}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
         />
+        {mode === "login" && (
+          <button
+            type="button"
+            onClick={() => {
+              setMode("forgot");
+              setState({});
+            }}
+            className="-mt-1 block text-sm font-semibold text-navy hover:text-pink"
+          >
+            Forgot password?
+          </button>
+        )}
         {state.error && <p className="text-sm text-red-500">{state.error}</p>}
         <button disabled={state.loading} className="btn-primary w-full">
           {state.loading ? "Please wait…" : mode === "login" ? "Login" : "Create Account"}
@@ -174,13 +223,19 @@ export default function AccountView() {
                         </span>
                       </span>
                       <span className="flex items-center gap-3">
+                        {o.returnRequest?.status === "pending" && (
+                          <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">Request under review</span>
+                        )}
                         <span className="rounded-full bg-pink-soft px-3 py-1 text-xs font-bold text-pink capitalize">{o.status}</span>
                         <span className="font-bold">{formatPrice(o.total)}</span>
                       </span>
                     </button>
                     {open === o._id && (
                       <div className="border-t border-line p-5">
-                        <OrderDetails order={{ ...o, shippingAddress: o.shippingAddress || {} }} />
+                        <div className="space-y-6">
+                          <OrderDetails order={{ ...o, shippingAddress: o.shippingAddress || {} }} />
+                          <OrderActions order={o} onUpdate={(u) => u && setOrders((list) => list.map((x) => (x._id === u._id ? u : x)))} />
+                        </div>
                       </div>
                     )}
                   </li>
@@ -215,8 +270,8 @@ export default function AccountView() {
             </div>
             <h3 className="text-lg font-bold">Change Password</h3>
             <div className="grid gap-4 sm:grid-cols-2">
-              <input className="input" type="password" placeholder="Current password" value={profile.currentPassword} onChange={set("currentPassword")} />
-              <input className="input" type="password" placeholder="New password" value={profile.newPassword} onChange={set("newPassword")} />
+              <PasswordInput className="input" placeholder="Current password" value={profile.currentPassword} onChange={set("currentPassword")} />
+              <PasswordInput className="input" placeholder="New password" value={profile.newPassword} onChange={set("newPassword")} />
             </div>
             <button className="btn-primary">Save Changes</button>
             {msg && <p className={`text-sm ${msg.ok ? "text-green-600" : "text-red-500"}`}>{msg.text}</p>}

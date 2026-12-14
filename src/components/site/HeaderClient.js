@@ -3,21 +3,40 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ChevronDown, Heart, Mail, Menu, Phone, Search, ShoppingBag, User, X } from "lucide-react";
 import { useStore } from "./StoreProvider";
 import SocialLinks from "./SocialIcons";
 import SearchModal from "./SearchModal";
 import { formatPrice } from "@/lib/utils";
 
-export default function HeaderClient({ general, categories }) {
+/**
+ * usePathname() is request data on dynamic routes (/product/[slug], /blog/[slug]…). With
+ * Cache Components it must sit inside <Suspense>, otherwise pages rendered after the build
+ * (a new blog post, a product page regenerated after an admin edit) fail with a 500.
+ * The fallback is the same header without the "active link" highlight.
+ */
+export default function HeaderClient(props) {
+  return (
+    <Suspense fallback={<HeaderView {...props} pathname="" />}>
+      <HeaderWithPath {...props} />
+    </Suspense>
+  );
+}
+
+function HeaderWithPath(props) {
+  const pathname = usePathname();
+  return <HeaderView {...props} pathname={pathname || ""} />;
+}
+
+function HeaderView({ general, categories, pathname }) {
   const { count, subtotal, setCartOpen, wishlist, ready } = useStore();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [shopOpenMobile, setShopOpenMobile] = useState(false);
-  const pathname = usePathname();
-  const isActive = (href) => (href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/shop" && pathname.startsWith("/product")));
+  const isActive = (href) =>
+    Boolean(pathname) && (href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/shop" && pathname.startsWith("/product")));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -83,7 +102,7 @@ export default function HeaderClient({ general, categories }) {
           <Link href="/" className="shrink-0" aria-label={`${general.siteName} home`}>
             <Image
               src={general.logo || "/logo.png"}
-              alt={general.siteName}
+              alt={general.logoAlt || general.siteName}
               width={375}
               height={262}
               priority
@@ -110,7 +129,7 @@ export default function HeaderClient({ general, categories }) {
                           className="flex items-center gap-3 rounded-xl p-2.5 transition hover:bg-pink-soft"
                         >
                           <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-cream">
-                            {c.image ? <Image src={c.image} alt="" fill sizes="48px" className="object-cover" /> : null}
+                            {c.image ? <Image src={c.image} alt={c.imageAlt || ""} fill sizes="48px" className="object-cover" /> : null}
                           </span>
                           <span>
                             <span className="block text-[15px] font-semibold text-ink">{c.name}</span>
@@ -197,7 +216,7 @@ export default function HeaderClient({ general, categories }) {
         aria-hidden={!mobileOpen}
       >
         <div className="flex items-center justify-between border-b border-line p-4">
-          <Image src={general.logo || "/logo.png"} alt={general.siteName} width={120} height={84} className="h-12 w-auto" />
+          <Image src={general.logo || "/logo.png"} alt={general.logoAlt || general.siteName} width={120} height={84} className="h-12 w-auto" />
           <button onClick={close} className="rounded-full p-2 hover:bg-cream" aria-label="Close menu">
             <X className="h-5 w-5" />
           </button>

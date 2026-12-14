@@ -184,6 +184,7 @@ export async function POST() {
           minOrder: 499,
           maxDiscount: 200,
           isActive: true,
+          firstOrderOnly: true,
         },
       },
       { upsert: true }

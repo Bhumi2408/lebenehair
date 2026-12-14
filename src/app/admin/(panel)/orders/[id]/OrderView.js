@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, MapPin, Printer, RotateCcw, Save, Truck, User } from "lucide-react";
+import { Ban, Check, CreditCard, MapPin, Printer, RotateCcw, Save, Truck, User, X } from "lucide-react";
 import { api } from "@/components/admin/api";
-import { Badge, Button, Card, ConfirmDelete, Field, Input, Modal, PageHeader, Select, Spinner, StatusBadge, Textarea, Toggle } from "@/components/admin/ui";
+import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Spinner, StatusBadge, Textarea, Toggle } from "@/components/admin/ui";
 import { useToast } from "@/components/admin/Toast";
-import { ORDER_STATUSES, PAYMENT_STATUSES, formatPrice } from "@/lib/utils";
+import { ORDER_STATUSES, PAYMENT_STATUSES, RETURN_KINDS, formatPrice, returnDeadline } from "@/lib/utils";
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -23,6 +23,7 @@ export default function OrderView({ id }) {
   const [saving, setSaving] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
   const [refundAmount, setRefundAmount] = useState("");
+  const [decision, setDecision] = useState(null); // { action, note, refund, refundAmount }
 
   function apply(item) {
     setOrder(item);
@@ -67,6 +68,31 @@ export default function OrderView({ id }) {
   }
 
   const canRefund = order.paymentMethod === "razorpay" && order.paymentStatus === "paid" && order.razorpay?.paymentId;
+  const rr = order.returnRequest;
+
+  async function decide() {
+    setSaving(true);
+    try {
+      const { item } = await api(`/api/admin/orders/${id}`, {
+        method: "PUT",
+        body: {
+          returnDecision: {
+            action: decision.action,
+            note: decision.note,
+            refund: decision.action === "approve" && decision.refund,
+            refundAmount: decision.refundAmount || undefined,
+          },
+        },
+      });
+      apply(item);
+      setDecision(null);
+      toast(decision.action === "approve" ? "Request approved" : "Request rejected");
+    } catch (e) {
+      toast(e.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <>
@@ -95,8 +121,86 @@ export default function OrderView({ id }) {
         {order.couponCode && <Badge color="pink">Coupon {order.couponCode}</Badge>}
       </div>
 
+      {order.status === "cancelled" && order.cancellation?.by && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-600/10">
+          <Ban className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>
+            <b>Cancelled by {order.cancellation.by === "customer" ? "the customer" : "the store"}</b> on {fmt(order.cancellation.at)}
+            {order.cancellation.reason ? ` – ${order.cancellation.reason}` : ""}
+            {canRefund && " · Payment is still marked paid – use Refund if the automatic refund failed."}
+          </p>
+        </div>
+      )}
+
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
+          {rr?.status && (
+            <Card
+              title={`${RETURN_KINDS[rr.kind] || "Return"} request`}
+              subtitle={`Requested ${fmt(rr.requestedAt)}${returnDeadline(order) ? ` · return window ends ${fmt(returnDeadline(order))}` : ""}`}
+              actions={<StatusBadge status={rr.status} />}
+              className={rr.status === "pending" ? "ring-2 ring-amber-300" : ""}
+            >
+              <dl className="grid gap-3 text-sm sm:grid-cols-[140px_1fr]">
+                <dt className="text-slate-400">Customer wants</dt>
+                <dd className="font-semibold">{rr.kind === "refund" ? "Refund (money back)" : "Return (send product back)"}</dd>
+                <dt className="text-slate-400">Reason</dt>
+                <dd className="font-semibold">{rr.reason}</dd>
+                {rr.details && (
+                  <>
+                    <dt className="text-slate-400">Details</dt>
+                    <dd className="whitespace-pre-line text-slate-700">{rr.details}</dd>
+                  </>
+                )}
+                {rr.adminNote && (
+                  <>
+                    <dt className="text-slate-400">Your note</dt>
+                    <dd className="text-slate-700">{rr.adminNote}</dd>
+                  </>
+                )}
+                {rr.refundAmount > 0 && (
+                  <>
+                    <dt className="text-slate-400">Refunded</dt>
+                    <dd className="font-semibold text-green-700">{formatPrice(rr.refundAmount)}</dd>
+                  </>
+                )}
+              </dl>
+              {rr.media?.length > 0 && (
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {rr.media.map((m, i) =>
+                    m.mediaType === "video" ? (
+                      <video key={i} src={m.url} controls preload="metadata" playsInline className="aspect-square w-full rounded-xl bg-black object-contain" />
+                    ) : (
+                      <a key={i} href={m.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-slate-100">
+                        <img src={m.url} alt={m.name || "Customer photo"} className="aspect-square w-full object-cover transition hover:scale-105" />
+                      </a>
+                    )
+                  )}
+                </div>
+              )}
+              {rr.mediaDeletedAt ? (
+                <p className="mt-4 text-xs text-slate-400">Customer photos/videos were deleted on {fmt(rr.mediaDeletedAt)} to save space.</p>
+              ) : (
+                rr.resolvedAt &&
+                rr.media?.length > 0 && (
+                  <p className="mt-4 text-xs text-slate-400">
+                    These photos/videos will be deleted automatically around {fmt(new Date(new Date(rr.resolvedAt).getTime() + 2 * 86400000))}.
+                  </p>
+                )
+              )}
+              {rr.status === "pending" && (
+                <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-5">
+                  <Button variant="outline" onClick={() => setDecision({ action: "reject", note: "" })}>
+                    <X className="h-4 w-4" /> Reject
+                  </Button>
+                  <Button onClick={() => setDecision({ action: "approve", note: "", refund: rr.kind === "refund", refundAmount: "" })}>
+                    <Check className="h-4 w-4" /> Approve
+                  </Button>
+                </div>
+              )}
+            </Card>
+          )}
+
           <Card title="Items" padded={false}>
             <ul className="divide-y divide-slate-100">
               {order.items.map((i, idx) => (
@@ -277,21 +381,73 @@ export default function OrderView({ id }) {
               )}
             </Card>
           )}
-
-          <div className="flex justify-center">
-            <ConfirmDelete
-              small={false}
-              label="Delete order"
-              message={`Delete order #${order.orderNumber} permanently? Stock is not restored – cancel the order first if needed.`}
-              onConfirm={async () => {
-                await api(`/api/admin/orders/${id}`, { method: "DELETE" });
-                toast("Order deleted");
-                router.push("/admin/orders");
-              }}
-            />
-          </div>
         </div>
       </div>
+
+      <Modal
+        open={Boolean(decision)}
+        onClose={() => setDecision(null)}
+        title={decision?.action === "approve" ? `Approve ${(RETURN_KINDS[rr?.kind] || "return").toLowerCase()} request` : "Reject request"}
+        size="max-w-md"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDecision(null)}>
+              Back
+            </Button>
+            <Button variant={decision?.action === "approve" ? "primary" : "danger"} loading={saving} onClick={decide}>
+              {decision?.action === "approve" ? "Approve request" : "Reject request"}
+            </Button>
+          </>
+        }
+      >
+        {decision && (
+          <div className="space-y-4">
+            {decision.action === "approve" ? (
+              <>
+                <p className="text-sm text-slate-600">
+                  {rr?.kind === "return"
+                    ? "The order will be marked Returned and the stock will be added back."
+                    : "The order stays Delivered; choose below whether to refund now."}
+                </p>
+                <Toggle
+                  checked={Boolean(decision.refund)}
+                  onChange={(v) => setDecision((d) => ({ ...d, refund: v }))}
+                  label={canRefund ? "Refund via Razorpay now" : "Mark as refunded"}
+                  description={
+                    canRefund
+                      ? "Money goes back to the customer's original payment method."
+                      : "For COD / manual payments: pay the customer yourself (UPI / bank), then mark it here."
+                  }
+                />
+                {decision.refund && (
+                  <Field label="Refund amount (₹)" hint={`Leave empty for the full ${formatPrice(order.total)}.`}>
+                    <Input
+                      type="number"
+                      min="1"
+                      max={order.total}
+                      value={decision.refundAmount}
+                      onChange={(e) => setDecision((d) => ({ ...d, refundAmount: e.target.value }))}
+                    />
+                  </Field>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-slate-600">The customer will see your message. This decision is final – they cannot submit another request for this order.</p>
+            )}
+            <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
+              The customer&apos;s photos/videos are deleted automatically 2 days after this decision. Download anything you need to keep.
+            </p>
+            <Field label="Message to the customer" hint="Shown on their order page and sent by email.">
+              <Textarea
+                rows={3}
+                value={decision.note}
+                onChange={(e) => setDecision((d) => ({ ...d, note: e.target.value }))}
+                placeholder={decision.action === "approve" ? "e.g. Our courier will pick up the parcel within 2 days." : "e.g. The product shows signs of use."}
+              />
+            </Field>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={refundOpen}

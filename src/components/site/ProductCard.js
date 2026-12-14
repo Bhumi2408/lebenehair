@@ -54,7 +54,7 @@ export default function ProductCard({ product, priority = false }) {
           {img2 && (
             <Image
               src={img2}
-              alt=""
+              alt={product.images?.[1]?.alt || ""}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-cover opacity-0 transition duration-700 group-hover:scale-[1.06] group-hover:opacity-100"

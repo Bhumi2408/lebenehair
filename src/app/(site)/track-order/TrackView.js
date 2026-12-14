@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { Search } from "lucide-react";
+import OrderActions from "@/components/site/OrderActions";
 import OrderDetails from "@/components/site/OrderDetails";
 
 export default function TrackView() {
   const [form, setForm] = useState({ orderNumber: "", contact: "" });
   const [order, setOrder] = useState(null);
+  const [contact, setContact] = useState("");
   const [state, setState] = useState({});
 
   async function submit(e) {
@@ -20,7 +22,10 @@ export default function TrackView() {
     });
     const data = await res.json();
     setState({ error: data.error });
-    if (data.order) setOrder(data.order);
+    if (data.order) {
+      setOrder(data.order);
+      setContact(form.contact);
+    }
   }
 
   return (
@@ -38,7 +43,10 @@ export default function TrackView() {
       </form>
       {order && (
         <div className="rounded-3xl border border-line p-6 sm:p-8">
-          <OrderDetails order={order} />
+          <div className="space-y-6">
+            <OrderDetails order={order} />
+            <OrderActions order={order} auth={{ contact }} onUpdate={(u) => u && setOrder(u)} />
+          </div>
         </div>
       )}
     </div>

@@ -19,7 +19,7 @@ const hasDb = () => Boolean(process.env.MONGODB_URI);
 
 export async function getSettings(key) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("settings", `settings:${key}`);
   const base = DEFAULT_SETTINGS[key] || {};
   if (!hasDb()) return base;
@@ -51,7 +51,7 @@ export async function getSiteSettings() {
 
 export async function getCategories() {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("categories");
   if (!hasDb()) return [];
   await dbConnect();
@@ -68,7 +68,7 @@ export async function getCategories() {
 
 export async function getCategoryBySlug(slug) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("categories");
   if (!hasDb()) return null;
   await dbConnect();
@@ -115,7 +115,7 @@ const SORTS = {
  */
 export async function getProducts(opts = {}) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("products");
   if (!hasDb()) return { items: [], total: 0, pages: 0, page: 1 };
   await dbConnect();
@@ -192,7 +192,7 @@ export async function getProducts(opts = {}) {
 
 export async function getProductBySlug(slug) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("products", `product:${slug}`);
   if (!hasDb()) return null;
   await dbConnect();
@@ -205,7 +205,7 @@ export async function getProductBySlug(slug) {
 
 export async function getRelatedProducts(product, limit = 4) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("products");
   if (!hasDb() || !product) return [];
   const res = await getProducts({
@@ -222,7 +222,7 @@ export async function getRelatedProducts(product, limit = 4) {
 
 export async function getProductReviews(productId) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("reviews", `reviews:${productId}`);
   if (!hasDb()) return [];
   await dbConnect();
@@ -240,7 +240,7 @@ export async function getProductReviews(productId) {
 
 export async function getBlogs({ page = 1, limit = 9, category, tag } = {}) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("blogs");
   if (!hasDb()) return { items: [], total: 0, pages: 0, page: 1 };
   await dbConnect();
@@ -252,7 +252,7 @@ export async function getBlogs({ page = 1, limit = 9, category, tag } = {}) {
       .sort({ publishedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .select("title slug excerpt coverImage category publishedAt author tags")
+      .select("title slug excerpt coverImage coverImageAlt category publishedAt author tags")
       .lean(),
     Blog.countDocuments(match),
   ]);
@@ -261,7 +261,7 @@ export async function getBlogs({ page = 1, limit = 9, category, tag } = {}) {
 
 export async function getBlogBySlug(slug) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("blogs", `blog:${slug}`);
   if (!hasDb()) return null;
   await dbConnect();
@@ -271,7 +271,7 @@ export async function getBlogBySlug(slug) {
 
 export async function getBlogCategories() {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("blogs");
   if (!hasDb()) return [];
   await dbConnect();
@@ -286,7 +286,7 @@ export async function getBlogCategories() {
 /** Returns { slug, title, content, seo, type } merged with defaults. */
 export async function getPage(slug) {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("pages", `page:${slug}`);
   const sys = SYSTEM_PAGES.find((p) => p.slug === slug);
   const def = DEFAULT_CUSTOM_PAGES.find((p) => p.slug === slug);
@@ -306,7 +306,7 @@ export async function getPage(slug) {
 
 export async function getCustomPageSlugs() {
   "use cache";
-  cacheLife("max");
+  cacheLife("site");
   cacheTag("pages");
   const defaults = DEFAULT_CUSTOM_PAGES.map((p) => p.slug);
   if (!hasDb()) return defaults;

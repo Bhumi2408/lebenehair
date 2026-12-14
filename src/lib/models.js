@@ -46,6 +46,11 @@ export const User = model(
       addresses: [addressSchema],
       isBlocked: { type: Boolean, default: false },
       lastLoginAt: Date,
+      googleId: { type: String, index: true, sparse: true },
+      // Forgot password: only a SHA-256 hash of the emailed token is stored.
+      resetTokenHash: { type: String, select: false },
+      resetTokenExpires: { type: Date, select: false },
+      passwordChangedAt: Date,
     },
     { timestamps: true }
   )
@@ -60,7 +65,9 @@ export const Category = model(
       slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
       description: String,
       image: String,
+      imageAlt: String,
       banner: String,
+      bannerAlt: String,
       parent: { type: Schema.Types.ObjectId, ref: "Category", default: null },
       sortOrder: { type: Number, default: 0 },
       isActive: { type: Boolean, default: true },
@@ -147,6 +154,31 @@ const orderItemSchema = new Schema(
   { _id: false }
 );
 
+const cancellationSchema = new Schema(
+  {
+    by: { type: String, enum: ["customer", "admin"] },
+    reason: String,
+    at: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const returnRequestSchema = new Schema(
+  {
+    kind: { type: String, enum: ["return", "refund"], required: true },
+    reason: String,
+    details: String,
+    media: [{ url: String, mediaType: { type: String, enum: ["image", "video"] }, name: String, _id: false }],
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    requestedAt: { type: Date, default: Date.now },
+    resolvedAt: Date,
+    adminNote: String,
+    refundAmount: Number,
+    mediaDeletedAt: Date, // photos / videos are removed 2 days after the decision
+  },
+  { _id: false }
+);
+
 export const Order = model(
   "Order",
   new Schema(
@@ -183,6 +215,10 @@ export const Order = model(
       adminNotes: String,
       history: [{ status: String, note: String, at: { type: Date, default: Date.now }, _id: false }],
       stockAdjusted: { type: Boolean, default: false },
+      deliveredAt: Date,
+      cancellation: { type: cancellationSchema, default: undefined },
+      // Customer return / refund request – nothing happens until an admin approves it.
+      returnRequest: { type: returnRequestSchema, default: undefined },
     },
     { timestamps: true }
   )
@@ -208,6 +244,10 @@ export const Coupon = model(
       usageLimit: Number,
       usedCount: { type: Number, default: 0 },
       isActive: { type: Boolean, default: true },
+      // Only for customers who have never ordered before (matched by account, email or phone).
+      firstOrderOnly: { type: Boolean, default: false },
+      // Each customer can use the code once.
+      oncePerCustomer: { type: Boolean, default: false },
     },
     { timestamps: true }
   )
@@ -223,6 +263,7 @@ export const Blog = model(
       excerpt: String,
       content: String,
       coverImage: String,
+      coverImageAlt: String,
       category: String,
       tags: [String],
       author: { type: String, default: "LeBene Team" },

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Copy, ShieldAlert } from "lucide-react";
-import { Card, Field, Input, PageHeader, Spinner, Tabs, Textarea, Toggle } from "@/components/admin/ui";
+import { Card, Field, Input, PageHeader, Spinner, Tabs, Textarea, Toggle, PasswordField } from "@/components/admin/ui";
 import { ImageField } from "@/components/admin/Media";
 import { useToast } from "@/components/admin/Toast";
 import { ObjectList, SaveBar, bind, useSettings } from "@/components/admin/settings";
@@ -36,7 +36,7 @@ function General() {
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">
               <ImageField label="Logo" {...b.image("logo")} aspect="aspect-[3/2]" />
-              <ImageField label="Favicon" {...b.image("favicon")} aspect="aspect-square" hint="Square PNG, 512×512 recommended" />
+              <ImageField label="Favicon" {...b.image("favicon", { alt: false })} aspect="aspect-square" hint="Square PNG, 512×512 recommended" />
             </div>
           </div>
         </Card>
@@ -129,10 +129,10 @@ function Payments() {
               <Input {...b.input("razorpayKeyId")} placeholder="rzp_live_…" autoComplete="off" />
             </Field>
             <Field label="Key secret" hint="Stored securely and never shown again. Leave as •••• to keep the current secret.">
-              <Input type="password" {...b.input("razorpayKeySecret")} autoComplete="new-password" />
+              <PasswordField {...b.input("razorpayKeySecret")} autoComplete="new-password" />
             </Field>
             <Field label="Webhook secret" hint="Razorpay → Webhooks → set the same secret there.">
-              <Input type="password" {...b.input("razorpayWebhookSecret")} autoComplete="new-password" />
+              <PasswordField {...b.input("razorpayWebhookSecret")} autoComplete="new-password" />
             </Field>
             <div className="rounded-2xl bg-slate-50 p-4 text-sm">
               <p className="font-semibold text-slate-700">Webhook URL</p>
@@ -222,7 +222,7 @@ function ShopPage() {
             addLabel="Add banner"
             title={(x, i) => x.alt || `Banner ${i + 1}`}
             fields={[
-              { key: "image", label: "Image", type: "image", span: "full", aspect: "aspect-[2.3/1]" },
+              { key: "image", label: "Image", type: "image", span: "full", aspect: "aspect-[2.3/1]", alt: false },
               { key: "alt", label: "Alt text (SEO)" },
               { key: "link", label: "Link (optional)", placeholder: "/product-category/hair-wigs" },
             ]}

@@ -8,6 +8,7 @@ const base = collectionHandlers(Order, {
     if (sp.get("status")) f.status = sp.get("status");
     if (sp.get("payment")) f.paymentStatus = sp.get("payment");
     if (sp.get("method")) f.paymentMethod = sp.get("method");
+    if (["pending", "approved", "rejected"].includes(sp.get("returns"))) f["returnRequest.status"] = sp.get("returns");
     const from = sp.get("from");
     const to = sp.get("to");
     if (from || to) {

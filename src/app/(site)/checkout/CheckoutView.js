@@ -41,7 +41,17 @@ export default function CheckoutView() {
   const [saveAddress, setSaveAddress] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
-  const { quote, loading } = useQuote(ready ? cart : [], coupon, method);
+  // Email / phone typed at checkout (debounced) – lets first-order coupons be checked for guests.
+  const [contact, setContact] = useState({});
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const email = /^\S+@\S+\.\S+$/.test(form.email.trim()) ? form.email.trim() : "";
+      const phone = form.phone.replace(/\D/g, "").length >= 10 ? form.phone : "";
+      setContact((c) => (c.email === email && c.phone === phone ? c : { email, phone }));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [form.email, form.phone]);
+  const { quote, loading } = useQuote(ready ? cart : [], coupon, method, contact);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -291,7 +301,7 @@ export default function CheckoutView() {
             </li>
           ))}
         </ul>
-        <CouponBox applied={quote?.couponApplied} error={quote?.couponError} onApply={setCoupon} onRemove={() => setCoupon("")} />
+        <CouponBox applied={quote?.couponApplied} error={quote?.couponError} note={quote?.couponNote} onApply={setCoupon} onRemove={() => setCoupon("")} />
         <Totals quote={quote} loading={loading} />
         {quote?.problems?.length > 0 && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{quote.problems.join(" ")}</p>}
         {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}

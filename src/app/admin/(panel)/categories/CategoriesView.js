@@ -12,7 +12,7 @@ import { slugify, stripHtml, truncate } from "@/lib/utils";
 
 /* eslint-disable @next/next/no-img-element */
 
-const EMPTY = { name: "", slug: "", description: "", image: "", banner: "", parent: "", sortOrder: 0, isActive: true, showInMenu: true, showOnHome: true, seo: {} };
+const EMPTY = { name: "", slug: "", description: "", image: "", imageAlt: "", banner: "", bannerAlt: "", parent: "", sortOrder: 0, isActive: true, showInMenu: true, showOnHome: true, seo: {} };
 
 function CategoryEditor({ initial, categories, onClose, onSaved }) {
   const toast = useToast();
@@ -21,6 +21,13 @@ function CategoryEditor({ initial, categories, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [slugTouched, setSlugTouched] = useState(!!initial?._id);
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
+  // Image + alt text pair; picking from the Media Library fills an empty alt with its default alt.
+  const img = (k) => ({
+    value: form[k],
+    onChange: (url, libAlt) => setForm((f) => ({ ...f, [k]: url, ...(libAlt && !f[`${k}Alt`] ? { [`${k}Alt`]: libAlt } : {}) })),
+    alt: form[`${k}Alt`] || "",
+    onAltChange: set(`${k}Alt`),
+  });
 
   async function save() {
     if (!form.name.trim()) return toast("Name is required", "error");
@@ -113,8 +120,8 @@ function CategoryEditor({ initial, categories, onClose, onSaved }) {
       )}
       {tab === "media" && (
         <div className="grid gap-6 sm:grid-cols-2">
-          <ImageField label="Thumbnail" value={form.image} onChange={set("image")} aspect="aspect-square" hint="Used in menus & category grids" />
-          <ImageField label="Banner" value={form.banner} onChange={set("banner")} hint="Top banner on the category page (optional)" />
+          <ImageField label="Thumbnail" {...img("image")} aspect="aspect-square" hint="Used in menus & category grids" />
+          <ImageField label="Banner" {...img("banner")} hint="Top banner on the category page (optional)" />
         </div>
       )}
       {tab === "seo" && (
@@ -173,7 +180,7 @@ export default function CategoriesView() {
               <tr key={c._id} className="hover:bg-slate-50/60">
                 <td className="px-6 py-3">
                   <div className="flex items-center gap-3">
-                    <img src={c.image || "/c1-1.jpg"} alt="" className="h-12 w-12 rounded-xl border border-slate-100 object-cover" />
+                    <img src={c.image || "/c1-1.jpg"} alt={c.imageAlt || ""} className="h-12 w-12 rounded-xl border border-slate-100 object-cover" />
                     <div>
                       <button onClick={() => setEditing(c)} className="font-semibold text-slate-800 hover:text-pink">
                         {c.name}

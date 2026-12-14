@@ -129,18 +129,28 @@ export default function RichEditor({ value = "", onChange, placeholder = "Start 
           data-placeholder={placeholder}
           onInput={emit}
           onBlur={emit}
+          onDoubleClick={(e) => {
+            // Double-click an image to change its alt text.
+            if (e.target.tagName !== "IMG") return;
+            const alt = prompt("Image alt text (describe the image for SEO)", e.target.getAttribute("alt") || "");
+            if (alt === null) return;
+            e.target.setAttribute("alt", alt);
+            emit();
+          }}
           className="rte prose-content max-w-none p-5 outline-none"
           style={{ minHeight }}
         />
       )}
+      {!source && <p className="border-t border-slate-100 px-4 py-1.5 text-[11px] text-slate-400">Tip: double-click an image to edit its alt text.</p>}
       <MediaLibrary
         open={mediaOpen}
         onClose={() => setMediaOpen(false)}
-        onSelect={(url) => {
+        onSelect={(url, libAlt) => {
           ref.current?.focus();
           restoreSelection();
-          const alt = prompt("Image alt text (describe the image for SEO)") || "";
-          document.execCommand("insertHTML", false, `<img src="${url}" alt="${alt.replace(/"/g, "&quot;")}" />`);
+          const alt = prompt("Image alt text (describe the image for SEO)", libAlt || "") || "";
+          const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+          document.execCommand("insertHTML", false, `<img src="${esc(url)}" alt="${esc(alt)}" />`);
           emit();
         }}
       />

@@ -1,21 +1,27 @@
 import "server-only";
 import { formatPrice } from "./utils";
 
+/** Email works once SMTP_HOST, SMTP_USER and SMTP_PASS are set (e.g. Gmail + app password). */
+export function isMailConfigured() {
+  return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
 /**
- * Sends email via SMTP when SMTP_HOST is configured. Silently skips otherwise,
- * so the store works without email set up.
+ * Sends email via SMTP when it is configured. Silently skips otherwise,
+ * so the store works without email set up. Returns true when the mail was accepted.
  */
 export async function sendMail({ to, subject, html }) {
-  if (!process.env.SMTP_HOST || !to) return false;
+  if (!isMailConfigured() || !to) return false;
   try {
     const nodemailer = (await import("nodemailer")).default;
+    const host = process.env.SMTP_HOST;
+    // Gmail shows app passwords as "abcd efgh ijkl mnop" – the spaces are not part of it.
+    const pass = /gmail\.com$/i.test(host) ? process.env.SMTP_PASS.replace(/\s+/g, "") : process.env.SMTP_PASS;
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
+      host,
       port: Number(process.env.SMTP_PORT || 587),
       secure: Number(process.env.SMTP_PORT) === 465,
-      auth: process.env.SMTP_USER
-        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-        : undefined,
+      auth: { user: process.env.SMTP_USER, pass },
     });
     await transporter.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,

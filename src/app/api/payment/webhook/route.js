@@ -1,6 +1,6 @@
 import { dbConnect } from "@/lib/db";
 import { Order } from "@/lib/models";
-import { finalizeOrderStock } from "@/lib/orders";
+import { finalizeOrderStock, refundPaymentForCancelledOrder } from "@/lib/orders";
 import { getRazorpayConfig, verifyWebhookSignature } from "@/lib/razorpay";
 import { invalidate } from "@/lib/api";
 
@@ -21,7 +21,9 @@ export async function POST(request) {
   const order = await Order.findOne({ "razorpay.orderId": rzpOrderId });
   if (!order) return Response.json({ ok: true });
 
-  if (event.event === "payment.captured" && order.paymentStatus !== "paid") {
+  if (event.event === "payment.captured" && order.status === "cancelled" && !["paid", "refunded"].includes(order.paymentStatus)) {
+    await refundPaymentForCancelledOrder(order, { orderId: rzpOrderId, paymentId: payment.id });
+  } else if (event.event === "payment.captured" && order.paymentStatus !== "paid") {
     order.paymentStatus = "paid";
     if (order.status === "pending") order.status = "confirmed";
     order.razorpay.paymentId = payment.id;

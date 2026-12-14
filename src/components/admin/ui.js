@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Loader2, Search, Trash2, X } from "lucide-react";
+import PasswordInput from "@/components/PasswordInput";
 
 export function PageHeader({ title, subtitle, back, actions }) {
   return (
@@ -83,6 +84,11 @@ const inputCls =
 
 export function Input({ className = "", ...props }) {
   return <input className={`${inputCls} ${className}`} {...props} />;
+}
+
+/** Password field with a show / hide (eye) button. */
+export function PasswordField({ className = "", ...props }) {
+  return <PasswordInput className={`${inputCls} ${className}`} {...props} />;
 }
 
 export function Textarea({ className = "", rows = 4, ...props }) {

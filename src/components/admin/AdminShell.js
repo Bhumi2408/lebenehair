@@ -11,6 +11,7 @@ import {
   FolderTree,
   Home,
   Images,
+  Info,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -45,8 +46,9 @@ const NAV = [
     group: "Content",
     items: [
       { href: "/admin/homepage", label: "Homepage", icon: Home },
+      { href: "/admin/about", label: "About Us", icon: Info },
       { href: "/admin/blogs", label: "Blog Posts", icon: Newspaper },
-      { href: "/admin/pages", label: "Pages", icon: FileText },
+      { href: "/admin/pages", label: "Pages & Policies", icon: FileText },
       { href: "/admin/media", label: "Media Library", icon: Images },
     ],
   },
