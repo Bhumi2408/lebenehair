@@ -2,6 +2,7 @@ import { dbConnect, toPlain } from "@/lib/db";
 import { Blog, Category, Enquiry, Order, Product, Review, User } from "@/lib/models";
 import { requireAdmin } from "@/lib/auth";
 import { handleError, json } from "@/lib/api";
+import { placedOrders } from "@/lib/utils";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -35,8 +36,8 @@ export async function GET() {
     ] = await Promise.all([
       Order.aggregate([{ $match: valid }, { $group: { _id: null, sum: { $sum: "$total" }, n: { $sum: 1 } } }]),
       Order.aggregate([{ $match: { ...valid, createdAt: { $gte: today } } }, { $group: { _id: null, sum: { $sum: "$total" }, n: { $sum: 1 } } }]),
-      Order.countDocuments(),
-      Order.countDocuments({ status: { $in: ["pending", "confirmed", "processing"] } }),
+      Order.countDocuments(placedOrders()),
+      Order.countDocuments(placedOrders({ status: { $in: ["pending", "confirmed", "processing"] } })),
       Product.countDocuments(),
       Product.countDocuments({ trackStock: true, stock: { $lte: 0 } }),
       User.countDocuments({ role: "customer" }),
@@ -55,9 +56,9 @@ export async function GET() {
         },
         { $sort: { _id: 1 } },
       ]),
-      Order.find().sort({ createdAt: -1 }).limit(8).select("orderNumber customer total status paymentStatus paymentMethod createdAt").lean(),
+      Order.find(placedOrders()).sort({ createdAt: -1 }).limit(8).select("orderNumber customer total status paymentStatus paymentMethod createdAt").lean(),
       Product.find().sort({ salesCount: -1 }).limit(5).select("name slug images salesCount price salePrice").lean(),
-      Order.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
+      Order.aggregate([{ $match: placedOrders() }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
     ]);
 
     // fill missing days

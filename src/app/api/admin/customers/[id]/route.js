@@ -3,6 +3,7 @@ import { dbConnect, toPlain } from "@/lib/db";
 import { Order, User } from "@/lib/models";
 import { requireAdmin } from "@/lib/auth";
 import { bad, handleError, isId, json } from "@/lib/api";
+import { placedOrders } from "@/lib/utils";
 
 export async function GET(_req, { params }) {
   const auth = await requireAdmin();
@@ -12,7 +13,7 @@ export async function GET(_req, { params }) {
   await dbConnect();
   const user = await User.findById(id).lean();
   if (!user) return bad("Not found", 404);
-  const orders = await Order.find({ $or: [{ user: id }, { "customer.email": user.email }] })
+  const orders = await Order.find(placedOrders({ $or: [{ user: id }, { "customer.email": user.email }] }))
     .sort({ createdAt: -1 })
     .select("orderNumber total status paymentStatus createdAt")
     .lean();

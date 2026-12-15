@@ -93,12 +93,12 @@ export default function OrdersList() {
       <Card padded={false}>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
           <SearchBox value={q} onChange={change(setQ)} placeholder="Order #, name, email, phone…" />
-          <Select className="!w-40" value={payment} onChange={change(setPayment)}>
+          <Select className="!w-56" value={payment} onChange={change(setPayment)}>
             <option value="">Any payment</option>
             <option value="paid">Paid</option>
             <option value="pending">Pending</option>
-            <option value="failed">Failed</option>
             <option value="refunded">Refunded</option>
+            <option value="unpaid">Unpaid online (not placed)</option>
           </Select>
           <Select className="!w-44" value={method} onChange={change(setMethod)}>
             <option value="">Any method</option>
@@ -110,6 +110,13 @@ export default function OrdersList() {
             <Input type="date" className="!w-40" value={to} onChange={change(setTo)} aria-label="To date" />
           </div>
         </div>
+        {payment === "unpaid" && (
+          <p className="border-b border-slate-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Online checkouts where the customer closed the payment window or the payment failed. These are not orders: no stock was
+            reserved and nothing needs to be shipped. They are hidden from all order lists and appear automatically if the payment is
+            completed later.
+          </p>
+        )}
         {loading && !data ? (
           <Spinner />
         ) : !data?.items?.length ? (

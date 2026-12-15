@@ -3,6 +3,7 @@ import { Order, User } from "@/lib/models";
 import { requireAdmin } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { bad, handleError, json } from "@/lib/api";
+import { placedOrders } from "@/lib/utils";
 
 export async function GET(request) {
   const auth = await requireAdmin();
@@ -25,7 +26,7 @@ export async function GET(request) {
       User.countDocuments(query),
     ]);
     const stats = await Order.aggregate([
-      { $match: { "customer.email": { $in: users.map((u) => u.email) }, status: { $nin: ["cancelled"] } } },
+      { $match: placedOrders({ "customer.email": { $in: users.map((u) => u.email) }, status: { $nin: ["cancelled"] } }) },
       { $group: { _id: "$customer.email", orders: { $sum: 1 }, spent: { $sum: "$total" } } },
     ]);
     const map = Object.fromEntries(stats.map((s) => [s._id, s]));

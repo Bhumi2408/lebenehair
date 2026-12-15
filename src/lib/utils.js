@@ -122,6 +122,29 @@ export const ORDER_STATUSES = [
 
 export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
 
+/**
+ * An order only counts as "placed" once it is Cash on Delivery or its online payment went through
+ * (paid, or paid and later refunded). Online orders whose payment is still pending / failed –
+ * the customer closed the payment window – stay out of order lists, counts and tracking.
+ * They are kept in the database: if Razorpay confirms the payment later (webhook) they appear.
+ */
+export const PLACED_ORDER_FILTER = {
+  $or: [{ paymentMethod: { $ne: "razorpay" } }, { paymentStatus: { $in: ["paid", "refunded"] } }],
+};
+
+/** Mongo filter for the opposite: online orders that were never paid. */
+export const UNPAID_ONLINE_FILTER = { paymentMethod: "razorpay", paymentStatus: { $in: ["pending", "failed"] } };
+
+/** Same rule as PLACED_ORDER_FILTER, for an order object. */
+export function isPlacedOrder(order) {
+  return order?.paymentMethod !== "razorpay" || ["paid", "refunded"].includes(order?.paymentStatus);
+}
+
+/** Combines filters with $and (so several $or clauses don't overwrite each other). */
+export function placedOrders(filter = {}) {
+  return { $and: [PLACED_ORDER_FILTER, filter] };
+}
+
 /* ---------------- Cancellation & returns ---------------- */
 
 /** Customers can cancel an order themselves until it is shipped. */

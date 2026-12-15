@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { dbConnect } from "./db";
 import { Counter, Coupon, Order, Product, Setting } from "./models";
 import { DEFAULT_SETTINGS } from "./defaults";
-import { deepMerge, sellingPrice, variantPricing } from "./utils";
+import { PLACED_ORDER_FILTER, deepMerge, sellingPrice, variantPricing } from "./utils";
 
 export async function getShippingSettings() {
   await dbConnect();
@@ -77,7 +77,7 @@ function pastOrdersFilter({ userId, email, phone } = {}) {
     $and: [
       { $or: who },
       { status: { $ne: "cancelled" } },
-      { $or: [{ paymentMethod: "cod" }, { paymentStatus: { $in: ["paid", "refunded"] } }] },
+      PLACED_ORDER_FILTER,
     ],
   };
 }
