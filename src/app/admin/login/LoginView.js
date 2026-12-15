@@ -14,10 +14,15 @@ export default function LoginView() {
   const [next, setNext] = useState("/admin");
 
   useEffect(() => {
-    fetch("/api/auth/setup")
+    // Only decides "first-time setup" vs "sign in". The sign-in form is shown right away and never
+    // waits for this check, so a slow server or database can't leave the page stuck on a spinner.
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    fetch("/api/auth/setup", { signal: ctrl.signal, cache: "no-store" })
       .then((r) => r.json())
       .then(setSetup)
-      .catch(() => setSetup({ needsSetup: false }));
+      .catch(() => setSetup({ needsSetup: false }))
+      .finally(() => clearTimeout(timer));
     const sp = new URLSearchParams(window.location.search);
     const n = sp.get("next");
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -27,11 +32,16 @@ export default function LoginView() {
   async function submit(e) {
     e.preventDefault();
     setState({ loading: true });
-    const res = await fetch(forgot ? "/api/auth/forgot-password" : setup?.needsSetup ? "/api/auth/setup" : "/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(forgot ? { email: form.email } : { ...form, admin: true }),
-    });
+    let res;
+    try {
+      res = await fetch(forgot ? "/api/auth/forgot-password" : setup?.needsSetup ? "/api/auth/setup" : "/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(forgot ? { email: form.email } : { ...form, admin: true }),
+      });
+    } catch {
+      return setState({ error: "Could not reach the server. Check your connection and try again." });
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return setState({ error: data.error || "Something went wrong" });
     if (forgot) return setState({ info: data.message });
@@ -73,65 +83,59 @@ export default function LoginView() {
               Database not connected. Set <b>MONGODB_URI</b> in <code>.env.local</code> and restart the server.
             </p>
           )}
-          {setup === null ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-pink" />
+          <form onSubmit={submit} className="mt-8 space-y-4">
+            {setup?.needsSetup && (
+              <div className="relative">
+                <User className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input className={field} required placeholder="Your name" value={form.name} onChange={set("name")} />
+              </div>
+            )}
+            <div className="relative">
+              <Mail className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input className={field} type="email" required placeholder="Email address" value={form.email} onChange={set("email")} autoComplete="email" />
             </div>
-          ) : (
-            <form onSubmit={submit} className="mt-8 space-y-4">
-              {setup.needsSetup && (
-                <div className="relative">
-                  <User className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input className={field} required placeholder="Your name" value={form.name} onChange={set("name")} />
-                </div>
-              )}
-              <div className="relative">
-                <Mail className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input className={field} type="email" required placeholder="Email address" value={form.email} onChange={set("email")} autoComplete="email" />
-              </div>
-              {!forgot && (
-              <div className="relative">
-                <Lock className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <PasswordInput
-                  className={field}
-                  required
-                  minLength={setup.needsSetup ? 8 : 1}
-                  placeholder={setup.needsSetup ? "Password (min 8 characters)" : "Password"}
-                  value={form.password}
-                  onChange={set("password")}
-                  autoComplete={setup.needsSetup ? "new-password" : "current-password"}
-                />
-              </div>
-              )}
-              {!setup.needsSetup && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForgot(!forgot);
-                    setState({});
-                  }}
-                  className="block text-sm font-semibold text-navy hover:text-pink"
-                >
-                  {forgot ? "← Back to sign in" : "Forgot password?"}
-                </button>
-              )}
-              {setup.needsKey && (
-                <div className="relative">
-                  <KeyRound className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input className={field} required placeholder="Setup key (ADMIN_SETUP_KEY)" value={form.setupKey} onChange={set("setupKey")} autoComplete="off" />
-                </div>
-              )}
-              {state.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{state.error}</p>}
-              {state.info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">{state.info}</p>}
+            {!forgot && (
+            <div className="relative">
+              <Lock className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <PasswordInput
+                className={field}
+                required
+                minLength={setup?.needsSetup ? 8 : 1}
+                placeholder={setup?.needsSetup ? "Password (min 8 characters)" : "Password"}
+                value={form.password}
+                onChange={set("password")}
+                autoComplete={setup?.needsSetup ? "new-password" : "current-password"}
+              />
+            </div>
+            )}
+            {!setup?.needsSetup && (
               <button
-                disabled={state.loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-navy to-blue py-3.5 font-semibold text-white shadow-lg shadow-navy/25 transition hover:from-pink hover:to-pink-dark disabled:opacity-60"
+                type="button"
+                onClick={() => {
+                  setForgot(!forgot);
+                  setState({});
+                }}
+                className="block text-sm font-semibold text-navy hover:text-pink"
               >
-                {state.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                {setup.needsSetup ? "Create Admin & Continue" : forgot ? "Send Reset Link" : "Sign In"}
+                {forgot ? "← Back to sign in" : "Forgot password?"}
               </button>
-            </form>
-          )}
+            )}
+            {setup?.needsKey && (
+              <div className="relative">
+                <KeyRound className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input className={field} required placeholder="Setup key (ADMIN_SETUP_KEY)" value={form.setupKey} onChange={set("setupKey")} autoComplete="off" />
+              </div>
+            )}
+            {state.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{state.error}</p>}
+            {state.info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">{state.info}</p>}
+            <button
+              disabled={state.loading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-navy to-blue py-3.5 font-semibold text-white shadow-lg shadow-navy/25 transition hover:from-pink hover:to-pink-dark disabled:opacity-60"
+            >
+              {state.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              {setup?.needsSetup ? "Create Admin & Continue" : forgot ? "Send Reset Link" : "Sign In"}
+            </button>
+          </form>
           <Link href="/" className="mt-6 block text-center text-sm text-slate-500 hover:text-pink">
             ← Back to store
           </Link>
